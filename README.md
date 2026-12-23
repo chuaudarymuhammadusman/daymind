@@ -1,0 +1,132 @@
+<p align="center">
+  <a href="https://daymind-usman.vercel.app/"><img src="docs/daymind.svg" width="100%" alt="DayMind · Make room for what matters. Android, iOS and web."></a>
+</p>
+
+<div align="center">
+
+### [Launch DayMind ↗](https://daymind-usman.vercel.app/)　 ·　 [Install on your phone](docs/SETUP.md#1-choose-how-to-run-it)　 ·　 [Download source](https://github.com/chuaudarymuhammadusman/daymind/archive/refs/heads/main.zip)
+
+**English & 简体中文**　 /　 **Offline after first load**　 /　 **No account required**
+
+</div>
+
+---
+
+<a href="https://daymind-usman.vercel.app/"><img src="docs/launch.png" align="right" width="124" alt="Scan to open DayMind on a phone"></a>
+
+## What can I finish before my next class?
+
+DayMind checks the time you have, the work due soonest and the commitments you cannot move. Give it a list and it proposes a schedule you can edit before saving.
+
+**Try it now.** Scan the QR code or [open the guest planner](https://daymind-usman.vercel.app/). The starting tasks are fictional. Your edits stay on your device.
+
+<br clear="right">
+
+## A day in DayMind
+
+<p align="center">
+  <img src="docs/walkthrough.gif" width="31%" alt="Recorded walkthrough showing task completion, scheduling and switching to light mode">
+  &nbsp;
+  <img src="docs/calendar.png" width="31%" alt="Week view with completed tasks and a fixed meeting">
+  &nbsp;
+  <img src="docs/focus.png" width="31%" alt="Focus session with a live countdown ring">
+</p>
+
+| Capture | Plan | Focus |
+| --- | --- | --- |
+| Type a list in English or Chinese. Review titles, time estimates and dates. | Check the day, week or month. Keep fixed events in place and see what cannot fit. | Choose a task, start the timer and see the completed session in Insights. |
+
+## When the morning gets away from you
+
+Imagine it is **10:30**. You missed two one-hour work blocks. Class still starts at 11:00. Neither task fits the remaining half hour.
+
+![The original 9 and 10 am tasks move to noon and 1 pm. Class stays at 11 am.](docs/rescue.svg)
+
+**Rescue my day** leaves class alone, moves the high-priority report to noon and schedules design work at 13:00. You decide whether to apply the changes. This example runs through the [same scheduling function](src/domain.ts) as the app. [Recreate the chart](scripts/graphics.mjs) with `node scripts/graphics.mjs`.
+
+## Three ways to make it yours
+
+<p align="center">
+  <img width="30%" src="docs/home.png" alt="Dusk in dark mode">
+  &nbsp;
+  <img width="30%" src="docs/lagoon.png" alt="Lagoon in light mode">
+  &nbsp;
+  <img width="30%" src="docs/sunset.png" alt="Sunset in dark mode">
+</p>
+
+- **Appearance** — Choose light, dark or system mode. Mix it with Dusk, Lagoon or Sunset. The mascot and progress bar respect reduced motion.
+- **Workspaces** — Filter by Work, Study, Goals or Daily. Fixed commitments in other spaces still protect their time.
+- **Memory** — Set a preferred time directly or let DayMind learn from completed tasks. Inspect the evidence, override a suggestion or clear the pattern.
+
+## Try the full flow in three minutes
+
+1. Open **Assistant** and enter `Review notes 20 min, prepare slides tomorrow 1h!` or `今天复习20分钟，明天准备幻灯片1小时！`. Compare the drafts with your text and save.
+2. Open **Home → Plan my day**. Check the preview and apply it. After 22:00, unscheduled tasks stay visible in the list.
+3. Mark a task complete. Open **Menu → Focus** and try the one-minute timer. Look for the session in **History** and **Insights**.
+4. Switch the language and theme in **Profile → Settings** and reload the page.
+5. To remove the examples, use **Profile → Start with a clean planner → Start empty**. Export anything you want to keep before resetting.
+
+## Under the hood
+
+```mermaid
+flowchart LR
+  A[Task list] --> D[Local planner]
+  B[Fixed calendar blocks] --> D
+  C[Chosen hours] --> D
+  D --> E[Review proposed changes]
+  E -->|Accept| F[(Device storage)]
+  E -->|Cancel| G[Keep original plan]
+  F --> H[History and insights]
+  H -. Learning enabled .-> C
+  classDef planner fill:#c5b6ff,color:#221e36,stroke:#8d7ad6
+  classDef local fill:#9aead1,color:#132d29,stroke:#3a9d87
+  class D,E planner
+  class F,H local
+```
+
+<details>
+<summary><b>How suggestions and memory work</b></summary>
+
+The local parser handles simple time phrases, explicit dates and priorities. It does not offer open-ended chat. The planner tries five-minute boundaries between 08:00 and 22:00, checking every workspace for conflicts. Smart Gap compares free minutes with task lengths. Low energy mode limits suggestions to 25 minutes.
+
+Learning is off by default. When enabled, DayMind considers up to 20 distinct recent task completions, excluding sample tasks. At least five observations and 70% agreement are needed to infer a preference before or after 14:00. Explicit choices win. Clearing learning excludes prior completions from future inference.
+
+</details>
+
+<details>
+<summary><b>Privacy, offline use and limits</b></summary>
+
+AsyncStorage holds local data. There are no accounts, external model calls or cross-device sync. Times use the device clock. Reminders work while the app is open. History keeps the latest 1,000 actions. JSON export creates a readable snapshot. There is no import feature in this version.
+
+The web build caches the app after an online load. Browser and native storage are separate. Clearing site data removes the planner. See [release limitations](docs/SETUP.md#limitations).
+
+</details>
+
+## Run it locally
+
+Install **Node.js 24** and Git, then run
+
+```sh
+git clone https://github.com/chuaudarymuhammadusman/daymind.git
+cd daymind
+npm ci
+npm run build
+npm run preview
+```
+
+Visit [127.0.0.1:4179](http://127.0.0.1:4179). For native development, run `npm start` and open the project with an Expo Go client compatible with SDK 58. [Full setup and deployment guide →](docs/SETUP.md)
+
+| Check | How to reproduce | Coverage |
+| --- | --- | --- |
+| TypeScript | `npm run check` | Shared mobile and web code |
+| [6 domain tests](tests/domain.test.mjs) | `npm test` | Dates, conflicts, overflow, language, learning and energy |
+| [6 browser tests](tests/app.spec.ts) | `npm run e2e` | Guest flows, offline reload, motion, appearance and focus |
+| [Native exports](.github/workflows/check.yml) | [Build commands](docs/SETUP.md#5-reproduce-the-checks) | iOS and Android JavaScript bundles |
+
+The browser tests use Chrome. Native exports still require physical-device testing before a store release.
+
+---
+
+**Project by [Muhammad Usman](https://github.com/chuaudarymuhammadusman)**
+
+Built with React Native, Expo and TypeScript. [Original DayMind artwork](src/art.ts) · [Lucide icons](docs/Lucide-LICENSE.txt) · [Manrope typeface](docs/Manrope-LICENSE.txt) · [Expo template license](LICENSE)

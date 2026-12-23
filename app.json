@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "DayMind",
+    "slug": "daymind",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/daymind.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.chuaudarymuhammadusman.daymind",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.chuaudarymuhammadusman.daymind"
+    },
+    "web": {
+      "favicon": "./public/icon-192.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

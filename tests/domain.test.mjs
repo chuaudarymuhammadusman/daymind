@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  plan,
+  task,
+  shift,
+  fresh,
+  overlaps,
+  dump,
+  learned,
+  parseTime,
+  validDay,
+  suggestion,
+} from "../src/domain.ts";
+const day = "2026-12-31";
+test("local days, midnight and invalid dates", () => {
+  assert.equal(shift(day, 1), "2027-01-01");
+  assert.equal(validDay("2026-02-29"), false);
+  assert.equal(parseTime("24:01"), -1);
+  assert.equal(parseTime("00:00"), 0);
+});
+test("a rescue preserves fixed and completed blocks across workspaces", () => {
+  const fixed = { ...task("class", day, 1), fixed: true, start: 510 };
+  const done = { ...task("done", day), done: true, start: 480 };
+  const old = task("late", shift(day, -1)),
+    later = task("later", day);
+  const tasks = [fixed, done, old, later];
+  const { changes } = plan(tasks, day, 475, 0, true, false);
+  assert.deepEqual(
+    changes.map((c) => c.start),
+    [540, 570],
+  );
+  assert.equal(old.start, null);
+  assert.equal(overlaps(changes[0], [fixed]), false);
+  assert.equal(overlaps({ ...old, day, start: 509 }, [fixed]), true);
+});
+test("reports overflow and only moves items after approval", () => {
+  const x = task("paper", day);
+  const p = plan([x], day, 1310, -1, false, true);
+  assert.deepEqual(p.left, [x]);
+  assert.equal(x.start, null);
+});
+test("review drafts in two languages", () => {
+  const a = dump("Report tomorrow 1h!，练习今天20分钟", day, 1);
+  assert.deepEqual(
+    a.map((t) => [t.minutes, t.title, t.day, t.high]),
+    [
+      [60, "Report", shift(day, 1), true],
+      [20, "练习", day, false],
+    ],
+  );
+});
+test("neutral cold start, explicit preference wins, no sample learning", () => {
+  const d = fresh();
+  d.memory = true;
+  d.events = Array.from({ length: 5 }, (_, i) => ({
+    kind: "complete",
+    at: new Date(day + "T18:00").getTime(),
+    task: String(i),
+    text: "",
+  }));
+  assert.equal(learned(d).choice, "late");
+  d.prefer = "early";
+  assert.equal(learned(d).choice, "early");
+  d.events[0].sample = 2;
+  assert.equal(learned(d).inferred, "");
+  d.memory = false;
+  assert.equal(learned(d).n, 0);
+});
+test("energy caps tasks and respects the next event", () => {
+  const d = fresh(false);
+  d.tasks = [
+    task("a", day),
+    { ...task("b", day), minutes: 15 },
+    { ...task("fixed", day, 2), fixed: true, start: 600 },
+  ];
+  assert.equal(suggestion(d, day, 580, 0).t.title, "b");
+  d.energy = true;
+  assert.equal(suggestion(d, day, 480, 0).t.title, "b");
+});
