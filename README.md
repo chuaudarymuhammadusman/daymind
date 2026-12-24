@@ -47,14 +47,14 @@ Imagine it is **10:30**. You missed two one-hour work blocks. Class still starts
 ## Three ways to make it yours
 
 <p align="center">
-  <img width="30%" src="docs/home.png" alt="Dusk in dark mode">
+  <img width="30%" src="docs/home.png" alt="Alpine at night in dark mode">
   &nbsp;
   <img width="30%" src="docs/lagoon.png" alt="Lagoon in light mode">
   &nbsp;
   <img width="30%" src="docs/sunset.png" alt="Sunset in dark mode">
 </p>
 
-- **Appearance** — Choose light, dark or system mode. Mix it with Dusk, Lagoon or Sunset. The mascot and progress bar respect reduced motion.
+- **Appearance** — Choose light, dark or system mode. Pair it with Alpine, Dusk, Lagoon or Sunset. Choose a day or night scene, or let it follow local time. The Starfish logo, progress bar and tab transitions respect reduced motion.
 - **Workspaces** — Filter by Work, Study, Goals or Daily. Fixed commitments in other spaces still protect their time.
 - **Memory** — Set a preferred time directly or let DayMind learn from completed tasks. Inspect the evidence, override a suggestion or clear the pattern.
 

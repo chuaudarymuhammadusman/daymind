@@ -135,9 +135,9 @@ test("respect motion settings and follow device colors", async ({ page }) => {
       .getByText("DayMind", { exact: true })
       .first()
       .evaluate((el) => getComputedStyle(el).color);
-  await expect.poll(color).toBe("rgb(32, 28, 52)");
+  await expect.poll(color).toBe("rgb(23, 35, 57)");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(color).toBe("rgb(247, 246, 255)");
+  await expect.poll(color).toBe("rgb(242, 246, 255)");
 });
 test("one-minute focus session records exactly once", async ({ page }) => {
   const tap = click(page);

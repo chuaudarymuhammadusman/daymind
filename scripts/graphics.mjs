@@ -1,12 +1,12 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { plan, task, clock } from "../src/domain.ts";
-import { buddy, panorama } from "../src/art.ts";
+import { panorama } from "../src/art.ts";
 const svg = (height, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${height}" width="1200" height="${height}" font-family="Inter,Arial,sans-serif" fill="#faf9ff">${body}</svg>`;
 const title = `<defs><clipPath id="round"><rect width="1200" height="402" rx="32"/></clipPath></defs>
 <g clip-path="url(#round)">
 ${panorama().replace("<svg ", '<svg width="1200" height="402" ')}
-${buddy.replace("<svg ", '<svg x="755" y="32" width="380" height="335" ')}
+<image x="763" y="12" width="370" height="370" href="data:image/png;base64,${readFileSync("assets/glass-star.png").toString("base64")}"/>
 <g transform="translate(76 78)">
 <circle cy="-6" cx="6" r="6" fill="#95f5d7"/>
 <text x="24" font-weight="bold" font-size="17" letter-spacing="4" fill="#c6baf7">PERSONAL PLANNER</text>
