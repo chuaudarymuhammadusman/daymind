@@ -12,8 +12,7 @@ import {
   Platform,
   Easing,
 } from "react-native";
-import Svg, { Circle, SvgXml } from "react-native-svg";
-import { buddy } from "./art";
+import Svg, { Circle } from "react-native-svg";
 
 export const MotionEnabled = createContext(false);
 export function useReducedMotion() {
@@ -34,52 +33,7 @@ export function useReducedMotion() {
   }, []);
   return reduced;
 }
-const native = Platform.OS !== "web";
-export const Face = React.memo(function Face({ size }: { size: number }) {
-  const animate = useContext(MotionEnabled);
-  const lift = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!animate) {
-      lift.setValue(0);
-      return;
-    }
-    const beat = (toValue: number) =>
-      Animated.timing(lift, {
-        toValue,
-        duration: 2250,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: native,
-        isInteraction: false,
-      });
-    const float = Animated.loop(Animated.sequence([beat(1), beat(0)]));
-    float.start();
-    return () => float.stop();
-  }, [animate, lift]);
-  return (
-    <Animated.View
-      testID="companion"
-      style={{
-        transform: [
-          {
-            translateY: lift.interpolate({
-              inputRange: [0, 1],
-              outputRange: [2, -size * 0.045],
-            }),
-          },
-          {
-            rotate: lift.interpolate({
-              inputRange: [0, 1],
-              outputRange: ["1deg", "-3deg"],
-            }),
-          },
-        ],
-      }}
-    >
-      <SvgXml xml={buddy} height={size * 0.875} width={size} />
-    </Animated.View>
-  );
-});
-export function Progress({ value }: { value: number }) {
+export function Progress({ value, color }: { value: number; color: string }) {
   const animate = useContext(MotionEnabled);
   const level = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -105,18 +59,20 @@ export function Progress({ value }: { value: number }) {
           inputRange: [0, 1],
           outputRange: ["0%", "100%"],
         }),
-        backgroundColor: "#92F5D7",
+        backgroundColor: color,
       }}
     />
   );
 }
 export function FocusDial({
+  children,
   value,
   color,
   base,
 }: {
   value: number;
   color: string;
+  children: React.ReactNode;
   base: string;
 }) {
   const size = 184,
@@ -154,7 +110,7 @@ export function FocusDial({
           strokeDashoffset={circumference * (1 - value)}
         />
       </Svg>
-      <Face size={126} />
+      {children}
     </View>
   );
 }

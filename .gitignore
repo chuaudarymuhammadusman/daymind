@@ -49,3 +49,5 @@ playwright-report/
 
 /assets/*
 !/assets/daymind.png
+!/assets/glass-star.png
+!/assets/alpine.png

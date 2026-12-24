@@ -1,10 +1,5 @@
-import {
-  MotionEnabled,
-  useReducedMotion,
-  Face,
-  Progress,
-  FocusDial,
-} from "./Motion";
+import { type Appearance, appearanceOf } from "./appearance";
+import { MotionEnabled, useReducedMotion, FocusDial } from "./Motion";
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -38,19 +33,14 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
-import { SvgXml } from "react-native-svg";
+
 import {
-  Menu,
   House,
   ListChecks,
   CalendarDays,
   Sparkles,
   UserRound,
   Plus,
-  BriefcaseBusiness,
-  GraduationCap,
-  Target,
-  Sun,
   ChevronRight,
   ChevronLeft,
   Check,
@@ -64,7 +54,6 @@ import {
   Settings2,
   CircleHelp,
   ArrowUpRight,
-  LockKeyhole,
   Trash2,
   RotateCcw,
   ArrowRight,
@@ -72,7 +61,6 @@ import {
   PenLine,
   Download,
   Inbox,
-  Flag,
   type LucideIcon,
 } from "lucide-react-native";
 import {
@@ -94,15 +82,20 @@ import {
   id,
   overlaps,
   byTime,
-  rank,
   record,
   plan,
   dump,
   learned,
   suggestion,
 } from "./domain";
-import { panorama } from "./art";
-import { colors } from "./palette";
+import { Home } from "./Home";
+import { Arrival, skin, Glass, Surface, Tap } from "./Aurora";
+import { Dock, Header, Preferences, Sidebar } from "./Navigation";
+import { Timeline } from "./Timeline";
+import { Logo, Star } from "./Star";
+import { Lens } from "./DockMaterial";
+import { ChoiceBar, SelectionTrack } from "./ChoiceBar";
+import { colors, lifts } from "./palette";
 const key = "daymind.v1";
 const row: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 10 };
 const grow = { flex: 1 };
@@ -122,7 +115,6 @@ const icons = [
   Settings2,
   CircleHelp,
 ];
-const symbols = [BriefcaseBusiness, GraduationCap, Target, Sun];
 const titles = [
   ["Home", "首页"],
   ["Tasks", "任务"],
@@ -156,7 +148,6 @@ const badges = {
   accept: ["Accepted", "已接受"],
   dismiss: ["Dismissed", "已忽略"],
 };
-const skies = [0, 1, 2].map(panorama);
 
 export default function App() {
   return (
@@ -171,7 +162,7 @@ function DayMind() {
     Manrope_700Bold,
     Manrope_800ExtraBold,
   });
-  const [d, set] = useState<Data>(() => fresh());
+  const [d, set] = useState<Data & Appearance>(() => fresh());
   const [ready, loaded] = useState(false),
     [failure, fail] = useState("");
   const [tab, go] = useState(0),
@@ -195,16 +186,15 @@ function DayMind() {
     [focus, bind] = useState(""),
     [noteSearch, find] = useState("");
   const [why, explain] = useState(false),
-    [eventFilter, eventType] = useState(""),
-    [variant, vary] = useState(0);
+    [eventFilter, eventType] = useState("");
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const reduce = useReducedMotion(),
     motion = !reduce && !d.still;
   const scheme = useColorScheme(),
     dark = d.theme === "system" ? scheme === "dark" : d.theme === "dark",
     p = colors(dark);
-  const { width } = useWindowDimensions(),
-    wide = width >= 820,
+  const { width, height } = useWindowDimensions(),
+    wide = width >= 740,
     small = width < 380,
     insets = useSafeAreaInsets();
   const zh = d.lang === "zh",
@@ -225,8 +215,7 @@ function DayMind() {
   const active = d.tasks
     .filter((t) => area < 0 || area === t.area)
     .sort(byTime);
-  const agenda = active.filter((t) => t.day === today),
-    complete = agenda.filter((t) => t.done).length;
+  const agenda = active.filter((t) => t.day === today);
   const overdue = active.filter((t) => !t.done && (t.due || t.day) < today);
   const reminders = d.notes
     .filter((n) => n.alarm)
@@ -243,11 +232,27 @@ function DayMind() {
     open("");
     warn("");
   };
+  const positions = useRef<Record<number, number>>({});
+  const previous = useRef(tab);
   function navigate(n: number) {
     close();
+    if (n === tab) {
+      scroll.current?.scrollTo({ y: 0, animated: motion });
+      return;
+    }
     go(n);
-    scroll.current?.scrollTo({ y: 0, animated: false });
   }
+  React.useLayoutEffect(() => {
+    if (previous.current === tab) return;
+    previous.current = tab;
+    scroll.current?.scrollTo({
+      y: positions.current[tab] || 0,
+      animated: false,
+    });
+  }, [tab]);
+  const navigation = { tab, go: navigate, icons, labels: titles.map(word) };
+  const prefs = { data: d, change, minute };
+  const sidebar = { ...navigation, ...prefs, options: () => open("quick") };
   useEffect(() => {
     AsyncStorage.getItem(key)
       .then((s) => {
@@ -258,8 +263,7 @@ function DayMind() {
             ![parsed.tasks, parsed.notes, parsed.events].every(Array.isArray)
           )
             throw Error();
-          set(parsed);
-          vary(parsed.landscape || 0);
+          set({ ...parsed, ...appearanceOf(parsed) });
         }
         loaded(true);
       })
@@ -329,7 +333,7 @@ function DayMind() {
       if (Platform.OS === "web") document.removeEventListener("keydown", esc);
     };
   }, [tab, sheet]);
-  function change(part: Partial<Data>) {
+  function change(part: Partial<Data & Appearance>) {
     set((old) => ({ ...old, ...part }));
   }
   function log(ev: Omit<Entry, "at">, part: Partial<Data> = {}) {
@@ -458,10 +462,16 @@ function DayMind() {
     navigate(7);
   }
   function reset(demo: boolean) {
-    vary(0);
+    positions.current = {};
     eventType("");
     length(25);
-    set({ ...fresh(demo), still: d.still, lang: d.lang, theme: d.theme });
+    set({
+      ...fresh(demo),
+      ...appearanceOf(d),
+      still: d.still,
+      lang: d.lang,
+      theme: d.theme,
+    });
     filter(-1);
     search("");
     choose(0);
@@ -486,14 +496,7 @@ function DayMind() {
     <Text style={textStyle(size, c, b)}>{s}</Text>
   );
   const sub = (s: React.ReactNode) => txt(s, 13, p.sub);
-  const card: ViewStyle = {
-    padding: 16,
-    borderRadius: 21,
-    backgroundColor: p.card,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: p.line,
-  };
+  const card: ViewStyle = { padding: 16, gap: 12 };
   const touch = (
     label: string,
     fn: () => void,
@@ -502,25 +505,9 @@ function DayMind() {
     key?: string,
     selected?: boolean,
   ) => (
-    <Pressable
-      key={key}
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={fn}
-      style={({ pressed }) => [
-        {
-          minHeight: 44,
-          minWidth: 44,
-          alignItems: "center",
-          justifyContent: "center",
-          opacity: pressed ? 0.62 : 1,
-        },
-        style,
-      ]}
-    >
+    <Tap key={key} label={label} action={fn} selected={selected} style={style}>
       {content}
-    </Pressable>
+    </Tap>
   );
   const icon = (
     I: LucideIcon,
@@ -534,27 +521,55 @@ function DayMind() {
       s,
       fn,
       <>
-        {I && <I size={18} color={soft ? p.accent : p.on} />}
-        {txt(s, 14, soft ? p.accent : p.on, 2)}
+        {!soft && <Lens />}
+        {I && (
+          <View>
+            <I size={18} color={soft ? p.selectedText : p.buttonText} />
+          </View>
+        )}
+        <Text
+          style={{
+            ...textStyle(14, soft ? p.selectedText : p.buttonText, 2),
+            flexShrink: 1,
+            textAlign: "center",
+          }}
+        >
+          {s}
+        </Text>
       </>,
       {
         ...row,
         paddingHorizontal: 16,
         minHeight: 49,
-        borderRadius: 16,
-        backgroundColor: soft ? p.accent + "19" : p.accent,
+        borderRadius: 25,
+        boxShadow: lifts(p).tile,
+        backgroundColor: soft ? p.selected : p.button,
       },
     );
   const chip = (s: string, on: boolean, fn: () => void, c = p.accent) =>
     touch(
       s,
       fn,
-      txt(s, 13, on ? c : p.sub, 1),
+      <Text
+        style={{
+          ...textStyle(
+            13,
+            on ? (c === p.accent ? p.selectedText : c) : p.sub,
+            on ? 2 : 1,
+          ),
+          textAlign: "center",
+          flexShrink: 1,
+        }}
+      >
+        {s}
+      </Text>,
       {
-        minHeight: 40,
-        paddingHorizontal: 13,
-        borderRadius: 14,
-        backgroundColor: on ? c + "20" : p.card,
+        minHeight: 44,
+        maxWidth: "100%",
+        paddingHorizontal: 12,
+        borderRadius: 22,
+        boxShadow: on ? lifts(p).tile : undefined,
+        backgroundColor: on ? (c === p.accent ? p.selected : p.raised) : p.card,
         borderColor: on ? c + "66" : p.line,
         borderWidth: 1,
       },
@@ -589,7 +604,7 @@ function DayMind() {
             paddingHorizontal: 14,
             paddingVertical: 12,
             borderRadius: 14,
-            backgroundColor: p.bg,
+            backgroundColor: p.recessed,
             borderWidth: 1,
             borderColor: p.line,
             minHeight: multi ? 108 : 48,
@@ -604,14 +619,26 @@ function DayMind() {
       label,
       fn,
       <>
-        <I size={20} color={p.accent} />
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 13,
+            backgroundColor: p.selected,
+            boxShadow: lifts(p).tile,
+          }}
+        >
+          <I size={19} color={p.selectedText} />
+        </View>
         <View style={grow}>
           {txt(label, 15, p.text, 1)}
           {!!info && sub(info)}
         </View>
         <ChevronRight size={17} color={p.sub} />
       </>,
-      { ...row, gap: 14, minHeight: 52 },
+      { ...row, gap: 12, minHeight: 52, borderRadius: 12 },
       label,
     );
   const workspace = (v: number, fn: (a: Area) => void) => (
@@ -622,315 +649,66 @@ function DayMind() {
     </View>
   );
   const empty = (s: string) => (
-    <View style={{ ...card, alignItems: "center", paddingVertical: 24 }}>
+    <Surface style={{ ...card, alignItems: "center", paddingVertical: 24 }}>
       <Inbox color={p.sub} size={24} />
       {sub(s)}
-    </View>
+    </Surface>
   );
-  const nav = (n: number, side = false) => {
-    const I = icons[n],
-      c = tab === n ? p.accent : p.sub;
-    return touch(
-      word(titles[n]),
-      () => navigate(n),
-      <>
-        {!side && n === tab && (
-          <View
-            style={{
-              position: "absolute",
-              top: -3,
-              backgroundColor: c,
-              width: 28,
-              height: 3,
-              borderRadius: 2,
-            }}
-          />
-        )}
-        <I
-          color={c}
-          size={side ? 20 : 22}
-          strokeWidth={tab === n ? 2.5 : 1.75}
-        />
-        {txt(word(titles[n]), side ? 14 : small ? 10 : 11, c, 1)}
-      </>,
-      side
-        ? {
-            ...row,
-            paddingHorizontal: 16,
-            borderRadius: 14,
-            justifyContent: "flex-start",
-            backgroundColor: n === tab ? p.accent + "18" : "transparent",
-          }
-        : { flex: 1, minHeight: 61, gap: 4 },
-      String(n),
-      tab === n,
-    );
-  };
-  function item(t: Task, withDay = false) {
-    const c = p.areas[t.area],
-      I = symbols[t.area];
-    return (
-      <View
-        key={t.id}
-        style={{
-          ...row,
-          gap: 0,
-          backgroundColor: p.card,
-          borderRadius: 18,
-          paddingVertical: 5,
-          paddingHorizontal: 4,
-        }}
-      >
-        {touch(
-          (t.done ? l("Reopen ", "重开") : l("Complete ", "完成")) + name(t),
-          () => toggle(t),
-          <View
-            style={{
-              borderRadius: 8,
-              borderWidth: 1.7,
-              borderColor: t.done ? p.mint : c,
-              height: 22,
-              width: 22,
-              backgroundColor: t.done ? p.mint : "transparent",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {t.done && <Check size={15} color={p.bg} strokeWidth={3} />}
-          </View>,
-        )}
-        {touch(
-          name(t),
-          () => editor(t),
-          <>
-            <View style={{ gap: 5, ...grow }}>
-              <Text
-                style={[
-                  textStyle(15, t.done ? p.sub : p.text, 1),
-                  { textDecorationLine: t.done ? "line-through" : "none" },
-                ]}
-              >
-                {name(t)}
-              </Text>
-              <View style={{ ...wrap, gap: 5 }}>
-                <I size={13} color={c} />
-                {txt(word(areas[t.area]), 12, c, 1)}
-                {txt(
-                  "· " +
-                    (withDay ? date(t.day) + " · " : "") +
-                    (t.start === null ? "" : clock(t.start) + " · ") +
-                    t.minutes +
-                    l(" min", "分钟"),
-                  12,
-                  p.sub,
-                )}
-                {t.fixed && <LockKeyhole size={12} color={p.sub} />}
-                {t.high && <Flag size={13} color={p.warn} />}
-                {!!t.due &&
-                  txt(
-                    l("Due ", "截止 ") + date(t.due),
-                    12,
-                    t.due < today ? p.warn : p.sub,
-                  )}
-              </View>
-            </View>
-            <ChevronRight size={17} color={p.sub} />
-          </>,
-          {
-            ...row,
-            flex: 1,
-            minHeight: 64,
-            paddingHorizontal: 6,
-            paddingRight: 11,
-          },
-        )}
-      </View>
-    );
-  }
-  const list = (tasks: Task[], withDay = false) =>
-    tasks.length
-      ? tasks.map((t) => item(t, withDay))
-      : empty(l("No tasks here yet", "暂无任务"));
-  const banner = () =>
-    touch(
-      l("Demo data", "示例数据"),
-      () => open("demo"),
-      <>
-        <View
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: 4,
-            backgroundColor: p.mint,
-          }}
-        />
-        {txt(l("Guest demo", "访客演示"), 12, p.sub, 1)}
-      </>,
-      { ...row, gap: 6, minHeight: 40 },
+  const timeline = (tasks: Task[]) =>
+    tasks.length ? (
+      <Timeline
+        tasks={tasks}
+        today={today}
+        minute={minute}
+        workspaces={areas.map(word)}
+        name={name}
+        toggle={toggle}
+        edit={editor}
+      />
+    ) : (
+      empty(l("No tasks here yet", "暂无任务"))
     );
   function home() {
-    const hr = now.getHours(),
-      left = agenda.length - complete;
     return (
-      <>
-        <View style={{ gap: 3 }}>
-          {txt(
-            date(today, true) +
-              "  ·  " +
-              clock(minute) +
-              (small && d.demo ? l(" · Guest demo", " · 访客演示") : ""),
-            14,
-            p.sub,
-            1,
-          )}
-          {txt(
-            hr < 12
-              ? l("Good morning", "早上好")
-              : hr < 18
-                ? l("Good afternoon", "下午好")
-                : l("Good evening", "晚上好"),
-            small ? 28 : 32,
-            p.text,
-            2,
-          )}
-        </View>
-        <View
-          style={{
-            borderRadius: 25,
-            overflow: "hidden",
-            backgroundColor: "#382D68",
-            justifyContent: "center",
-            minHeight: 172,
-          }}
-        >
-          <View style={StyleSheet.absoluteFill}>
-            <SvgXml xml={skies[variant]} width="100%" height="100%" />
-          </View>
-          <View style={{ position: "absolute", right: "1%", top: "9%" }}>
-            <Face size={Math.min(168, width * 0.38)} />
-          </View>
-          <View
-            style={{
-              padding: 20,
-              gap: 8,
-              alignItems: "flex-start",
-              width: "66%",
-            }}
-          >
-            {txt(
-              left
-                ? left + l(left === 1 ? " task left" : " tasks left", " 个待办")
-                : l("All clear!", "已完成！"),
-              small ? 20 : 23,
-              "#FFF",
-              2,
-            )}
-            {txt(
-              complete +
-                l(" of ", " / ") +
-                agenda.length +
-                l(" completed", " 已完成"),
-              13,
-              "#E6E0FF",
-              1,
-            )}
-            <View
-              style={{
-                height: 5,
-                borderRadius: 4,
-                width: "90%",
-                backgroundColor: "#FFFFFF35",
-                marginBottom: 7,
-              }}
-            >
-              <Progress value={agenda.length ? complete / agenda.length : 0} />
-            </View>
-            {touch(
-              l("Plan my day", "规划今天"),
-              () => open("plan"),
-              <>
-                <Sparkles size={16} color="#30205E" />
-                {txt(l("Plan my day", "规划今天"), 13, "#30205E", 2)}
-              </>,
-              {
-                ...row,
-                gap: 7,
-                backgroundColor: "#F4F0FF",
-                borderRadius: 14,
-                paddingHorizontal: 15,
-              },
-            )}
-          </View>
-        </View>
-        <View style={{ gap: 10 }}>
-          {section(
-            l("Workspaces", "工作区"),
-            area >= 0 ? l("Clear", "清除") : undefined,
-            () => filter(-1),
-          )}
-          <View style={row}>
-            {areas.map((a, i) => {
-              const I = symbols[i],
-                c = p.areas[i];
-              return touch(
-                word(a),
-                () => filter(area === i ? -1 : i),
-                <>
-                  <View
-                    style={{
-                      borderRadius: 13,
-                      backgroundColor: c + "20",
-                      padding: 9,
-                    }}
-                  >
-                    <I size={21} color={c} strokeWidth={2} />
-                  </View>
-                  {txt(word(a), 13, area === i ? c : p.text, 1)}
-                </>,
-                {
-                  flex: 1,
-                  gap: 7,
-                  paddingVertical: 11,
-                  borderRadius: 19,
-                  borderWidth: 1,
-                  borderColor: area === i ? c : p.line,
-                  backgroundColor: area === i ? c + "14" : p.card,
-                },
-                String(i),
-                area === i,
-              );
-            })}
-          </View>
-        </View>
-        <View style={{ gap: 9 }}>
-          {section(
-            l("Today’s plan", "今日计划"),
-            l("See all", "查看全部"),
-            () => navigate(1),
-          )}
-          {overdue.length > 0 &&
-            link(Flag, overdue.length + l(" overdue", " 个逾期"), () => {
-              choose(3);
-              navigate(1);
-            })}
-          {list(
-            [
-              ...agenda.filter((t) => !t.done),
-              ...agenda.filter((t) => t.done),
-            ].slice(0, 5),
-          )}
-        </View>
-        {smart()}
-        <View style={card}>
-          {link(Timer, l("Start focus", "开始专注"), () => beginFocus())}
-          {link(StickyNote, l("Add note", "新增笔记"), () => newNote())}
-        </View>
-      </>
+      <Home
+        data={d}
+        area={area}
+        filter={filter}
+        workspaces={areas.map(word)}
+        agenda={agenda}
+        today={today}
+        minute={minute}
+        date={date(today, true)}
+        overdue={overdue.length}
+        gap={gap}
+        name={name}
+        toggle={toggle}
+        edit={editor}
+        manage={() => open("demo")}
+        plan={() => open("plan")}
+        all={() => {
+          search("");
+          choose(0);
+          navigate(1);
+        }}
+        late={() => {
+          search("");
+          choose(3);
+          navigate(1);
+        }}
+        note={() => newNote()}
+        focus={(t) => {
+          if (t) act(t, "accept");
+          beginFocus(t);
+        }}
+        dismiss={(t) => act(t, "dismiss")}
+        assistant={() => navigate(3)}
+      />
     );
   }
   function smart() {
     return (
-      <View style={card}>
+      <Surface style={card}>
         <View style={row}>
           <Zap size={18} color={p.mint} />
           {txt(l("Smart gap", "利用空闲时间"), 16, p.text, 2)}
@@ -965,7 +743,7 @@ function DayMind() {
             l("No open task fits the current gap.", "当前空档没有合适的任务。"),
           )
         )}
-      </View>
+      </Surface>
     );
   }
   function tasks() {
@@ -980,26 +758,65 @@ function DayMind() {
           t.done,
         ][mode],
     );
+    const groups = new Map<string, Task[]>();
+    const completed = new Map<string, Task[]>();
+    for (const t of rows) {
+      const list = t.done ? completed : groups;
+      if (!list.has(t.day)) list.set(t.day, []);
+      list.get(t.day)!.push(t);
+    }
     return (
       <>
         {field("", q, search, l("Search tasks", "搜索任务"))}
-        <View style={wrap}>
-          {[
+        <ChoiceBar
+          labels={[
             l("All", "全部"),
             l("Priority", "优先"),
             l("Inbox", "收件箱"),
             l("Overdue", "逾期"),
             l("Done", "完成"),
-          ].map((s, i) => chip(s, mode === i, () => choose(i)))}
-        </View>
-        <View style={{ gap: 9 }}>
-          {list(
-            rows.sort(
-              (a, b) => Number(a.done) - Number(b.done) || byTime(a, b),
-            ),
-            true,
-          )}
-        </View>
+          ]}
+          selected={mode}
+          choose={choose}
+        />
+        {!rows.length && timeline([])}
+        {Array.from(groups.keys())
+          .sort()
+          .map((key) => {
+            const group = groups.get(key)!;
+            return (
+              <View key={key} style={{ gap: 9 }}>
+                <View style={{ ...row, justifyContent: "space-between" }}>
+                  {txt(
+                    key === today
+                      ? l("Today", "今天")
+                      : key === shift(today, 1)
+                        ? l("Tomorrow", "明天")
+                        : date(key, true),
+                    18,
+                    p.text,
+                    2,
+                  )}
+                  {(key === today || key === shift(today, 1)) && sub(date(key))}
+                </View>
+                {timeline(group)}
+              </View>
+            );
+          })}
+        {completed.size > 0 && (
+          <View style={{ gap: 10 }}>
+            {section(l("Completed", "已完成"))}
+            {Array.from(completed.keys())
+              .sort()
+              .reverse()
+              .map((day) => (
+                <View key={day} style={{ gap: 8 }}>
+                  {sub(date(day, true))}
+                  {timeline(completed.get(day)!)}
+                </View>
+              ))}
+          </View>
+        )}
       </>
     );
   }
@@ -1019,14 +836,15 @@ function DayMind() {
     };
     return (
       <>
-        <View style={row}>
-          {[l("Day", "日"), l("Week", "周"), l("Month", "月")].map((s, i) =>
-            chip(s, view === i, () => show(i)),
-          )}
-          <View style={grow} />
+        <View style={{ ...row, gap: 7 }}>
+          <ChoiceBar
+            labels={[l("Day", "日"), l("Week", "周"), l("Month", "月")]}
+            selected={view}
+            choose={show}
+          />
           {chip(l("Today", "今天"), selected === today, () => select(today))}
         </View>
-        <View style={card}>
+        <Surface style={card}>
           <View style={{ ...row, justifyContent: "space-between" }}>
             {icon(ChevronLeft, l("Previous", "上一个"), () => step(-1))}
             {txt(
@@ -1042,64 +860,83 @@ function DayMind() {
             {icon(ChevronRight, l("Next", "下一个"), () => step(1))}
           </View>
           {view > 0 && (
-            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-              {Array.from({ length: view === 2 ? 42 : 7 }, (_, i) => {
-                const day = shift(start, i),
-                  on = day === selected,
-                  has = active.some((t) => t.day === day);
-                return touch(
-                  day,
-                  () => select(day),
-                  <>
-                    {i < 7 &&
-                      txt(
-                        (zh ? "日一二三四五六" : "SMTWTFS")[i],
-                        11,
-                        on ? p.on : p.sub,
-                        1,
-                      )}
-                    {txt(
-                      +day.slice(8),
-                      14,
-                      on ? p.on : day === today ? p.accent : p.text,
-                      1,
-                    )}
-                    <View
-                      style={{
-                        height: 4,
-                        width: 4,
-                        borderRadius: 4,
-                        backgroundColor: has
-                          ? on
-                            ? p.on
-                            : p.mint
-                          : "transparent",
-                      }}
-                    />
-                  </>,
-                  {
-                    width: "14.2857%",
-                    minWidth: 0,
-                    gap: 3,
-                    borderRadius: 13,
-                    backgroundColor: on ? p.accent : "transparent",
-                    minHeight: i < 7 ? 60 : 44,
-                    opacity:
-                      view === 2 && day.slice(0, 7) !== first.slice(0, 7) && !on
-                        ? 0.48
-                        : 1,
-                  },
-                  day,
-                  on,
+            <View>
+              {Array.from({ length: view === 2 ? 6 : 1 }, (_, week) => {
+                const days = Array.from({ length: 7 }, (_, j) =>
+                  shift(start, week * 7 + j),
+                );
+                return (
+                  <SelectionTrack
+                    key={week}
+                    count={7}
+                    radius={13}
+                    active={days.indexOf(selected)}
+                  >
+                    {days.map((day, i) => {
+                      const firstWeek = week === 0,
+                        on = day === selected,
+                        has = active.some((t) => t.day === day);
+                      return touch(
+                        day,
+                        () => select(day),
+                        <>
+                          {firstWeek &&
+                            txt(
+                              (zh ? "日一二三四五六" : "SMTWTFS")[i],
+                              11,
+                              on ? p.selectedText : p.sub,
+                              1,
+                            )}
+                          {txt(
+                            +day.slice(8),
+                            14,
+                            on
+                              ? p.selectedText
+                              : day === today
+                                ? p.accent
+                                : p.text,
+                            1,
+                          )}
+                          <View
+                            style={{
+                              height: 4,
+                              width: 4,
+                              borderRadius: 4,
+                              backgroundColor: has
+                                ? on
+                                  ? p.selectedText
+                                  : p.mint
+                                : "transparent",
+                            }}
+                          />
+                        </>,
+                        {
+                          width: "14.2857%",
+                          minWidth: 0,
+                          gap: 3,
+                          borderRadius: 13,
+                          minHeight: firstWeek ? 60 : 44,
+                          opacity:
+                            view === 2 &&
+                            day.slice(0, 7) !== first.slice(0, 7) &&
+                            !on
+                              ? 0.84
+                              : 1,
+                        },
+                        day,
+                        on,
+                      );
+                    })}
+                  </SelectionTrack>
                 );
               })}
             </View>
           )}
-        </View>
+        </Surface>
         {section(date(selected, true), l("Add block", "添加日程"), () =>
           editor(),
         )}
-        {list(active.filter((t) => t.day === selected))}
+        {timeline(active.filter((t) => t.day === selected))}
       </>
     );
   }
@@ -1107,11 +944,11 @@ function DayMind() {
     return (
       <>
         <View style={{ alignItems: "center", gap: 4 }}>
-          <Face size={118} />
+          <Star size={116} still={d.starStill} />
           {txt(l("What’s on your mind?", "今天想做什么？"), 22, p.text, 2)}
           {sub(l("Local planner · Works offline", "本地规划 · 离线可用"))}
         </View>
-        <View style={card}>
+        <Surface style={card}>
           {field(
             l("Brain dump", "快速记录"),
             input,
@@ -1143,8 +980,8 @@ function DayMind() {
             ArrowRight,
           )}
           {!sheet && !!error && txt(error, 14, p.warn)}
-        </View>
-        <View style={card}>
+        </Surface>
+        <Surface style={card}>
           {link(
             Sparkles,
             l("Plan my day", "规划今天"),
@@ -1166,7 +1003,7 @@ function DayMind() {
               : l("Off · Tap for shorter suggestions", "关闭 · 点击推荐短任务"),
           )}
           {link(Brain, word(titles[9]), () => navigate(9))}
-        </View>
+        </Surface>
         {smart()}
       </>
     );
@@ -1279,7 +1116,7 @@ function DayMind() {
         {all.map((n) => {
           const t = d.tasks.find((t) => t.id === n.link);
           return (
-            <View key={n.id} style={card}>
+            <Surface key={n.id} style={card}>
               {link(
                 ping ? Bell : StickyNote,
                 n.title,
@@ -1307,24 +1144,27 @@ function DayMind() {
                   )}
                 </View>
               )}
-            </View>
+            </Surface>
           );
         })}
       </>
     );
   }
   function focusPage() {
+    const lengths = [1, 15, 25, 50];
     const target = d.tasks.find(
       (t) => t.id === (current ? current.task : focus),
     );
     return (
       <>
-        <View style={{ ...card, alignItems: "center", paddingVertical: 26 }}>
+        <Surface style={{ ...card, alignItems: "center", paddingVertical: 26 }}>
           <FocusDial
             value={remaining / ((current?.length || duration) * 60)}
             color={p.mint}
             base={p.line}
-          />
+          >
+            <Star size={126} still={d.starStill} />
+          </FocusDial>
           {txt(
             target ? name(target) : l("Open focus", "自由专注"),
             18,
@@ -1340,10 +1180,12 @@ function DayMind() {
             2,
           )}
           {!current && (
-            <View style={wrap}>
-              {[1, 15, 25, 50].map((n) =>
-                chip(n + l(" min", "分钟"), duration === n, () => length(n)),
-              )}
+            <View style={{ alignSelf: "stretch" }}>
+              <ChoiceBar
+                labels={lengths.map((n) => n + l(" min", "分钟"))}
+                selected={lengths.indexOf(duration)}
+                choose={(i) => length(lengths[i])}
+              />
             </View>
           )}
           <View style={row}>
@@ -1373,7 +1215,7 @@ function DayMind() {
                 true,
               )}
           </View>
-        </View>
+        </Surface>
         {!current && (
           <View style={wrap}>
             {chip(l("Free", "自由"), !focus, () => bind(""))}
@@ -1386,9 +1228,10 @@ function DayMind() {
     );
   }
   function memory() {
+    const periods = ["", "early", "late"] as const;
     return (
       <>
-        <View style={card}>
+        <Surface style={card}>
           {link(
             Brain,
             l("Learn from completions", "从已完成的任务学习"),
@@ -1430,8 +1273,8 @@ function DayMind() {
             Trash2,
             true,
           )}
-        </View>
-        <View style={card}>
+        </Surface>
+        <Surface style={card}>
           {txt(l("My preferred hours", "偏好时段"), 17, p.text, 2)}
           {sub(
             l(
@@ -1439,20 +1282,16 @@ function DayMind() {
               "手动设置优先于学习结果。",
             ),
           )}
-          <View style={wrap}>
-            {(["", "early", "late"] as const).map((v, i) =>
-              chip(
-                [
-                  l("Auto", "自动"),
-                  l("Morning", "早晨"),
-                  l("After 2 pm", "下午两点后"),
-                ][i],
-                d.prefer === v,
-                () => change({ prefer: v }),
-              ),
-            )}
-          </View>
-        </View>
+          <ChoiceBar
+            labels={[
+              l("Auto", "自动"),
+              l("Morning", "早晨"),
+              l("After 2 pm", "下午两点后"),
+            ]}
+            selected={periods.indexOf(d.prefer)}
+            choose={(i) => change({ prefer: periods[i] })}
+          />
+        </Surface>
       </>
     );
   }
@@ -1470,7 +1309,7 @@ function DayMind() {
     );
     return (
       <>
-        <View style={card}>
+        <Surface style={card}>
           {txt(l("Last 7 days", "过去7天"), 17, p.text, 2)}
           {txt(
             events.reduce((sum, e) => sum + (e.minutes || 0), 0) +
@@ -1496,8 +1335,8 @@ function DayMind() {
               </View>
             ))}
           </View>
-        </View>
-        <View style={card}>
+        </Surface>
+        <Surface style={card}>
           {areas.map((a, i) => (
             <View key={i} style={row}>
               <View style={grow}>{txt(word(a), 15, p.areas[i], 1)}</View>
@@ -1508,7 +1347,7 @@ function DayMind() {
               )}
             </View>
           ))}
-        </View>
+        </Surface>
         {smart()}
       </>
     );
@@ -1532,23 +1371,8 @@ function DayMind() {
   function settings() {
     return (
       <>
-        <View style={card}>
-          {txt(l("Appearance", "外观"), 17, p.text, 2)}
-          <View style={wrap}>
-            {(["dark", "light", "system"] as const).map((v, i) =>
-              chip(
-                [l("Dark", "深色"), l("Light", "浅色"), l("System", "系统")][i],
-                v === d.theme,
-                () => change({ theme: v }),
-              ),
-            )}
-          </View>
-          <View style={wrap}>
-            {chip(l("Motion", "动态效果"), !d.still, () =>
-              change({ still: false }),
-            )}
-            {chip(l("Still", "静态"), !!d.still, () => change({ still: true }))}
-          </View>
+        <Surface style={card}>
+          <Preferences {...prefs} />
           {reduce &&
             sub(
               l(
@@ -1556,41 +1380,26 @@ function DayMind() {
                 "设备已开启减弱动态效果。",
               ),
             )}
-          {txt(l("Home landscape", "首页风景"), 16, p.text, 1)}
-          <View style={wrap}>
-            {[l("Dusk", "暮色"), l("Lagoon", "湖畔"), l("Sunset", "夕阳")].map(
-              (v, i) =>
-                chip(v, variant === i, () => {
-                  vary(i);
-                  change({ landscape: i });
-                }),
-            )}
-          </View>
-          {txt(l("Language", "语言"), 17, p.text, 2)}
-          <View style={row}>
-            {chip("English", !zh, () => change({ lang: "en" }))}
-            {chip("简体中文", zh, () => change({ lang: "zh" }))}
-          </View>
           {sub(
             l("Device time zone · ", "本地时区 · ") +
               Intl.DateTimeFormat().resolvedOptions().timeZone,
           )}
-        </View>
-        <View style={card}>
+        </Surface>
+        <Surface style={card}>
           {link(Brain, word(titles[9]), () => navigate(9))}
           {link(Download, l("Export my data", "导出数据"), download)}
           {link(RotateCcw, l("Manage local data", "管理本地数据"), () =>
             open("demo"),
           )}
-        </View>
+        </Surface>
       </>
     );
   }
   function profile() {
     return (
       <>
-        <View style={{ ...card, ...row }}>
-          <Face size={78} />
+        <Surface style={{ ...card, ...row }}>
+          <Logo size={74} />
           <View style={grow}>
             {txt(
               d.demo
@@ -1602,12 +1411,12 @@ function DayMind() {
             )}
             {sub(l("Saved on this device", "保存在本设备上"))}
           </View>
-        </View>
-        <View style={card}>
+        </Surface>
+        <Surface style={card}>
           {[11, 9, 10, 8, 12].map((n) =>
             link(icons[n], word(titles[n]), () => navigate(n)),
           )}
-        </View>
+        </Surface>
         {button(
           d.demo
             ? l("Start with a clean planner", "开始使用空白计划")
@@ -1643,7 +1452,7 @@ function DayMind() {
               : e.text || e.minutes + l(" min", "分钟"));
           const time = new Date(e.at).toLocaleString(zh ? "zh-CN" : "en-US");
           return (
-            <View key={i} style={card}>
+            <Surface key={i} style={card}>
               {t ? (
                 link(History, label, () => editor(t), time)
               ) : (
@@ -1652,7 +1461,7 @@ function DayMind() {
                   {sub(time)}
                 </>
               )}
-            </View>
+            </Surface>
           );
         })}
       </>
@@ -1660,8 +1469,11 @@ function DayMind() {
   }
   function about() {
     return (
-      <View style={card}>
-        {txt("DayMind 0.1.0", 19, p.text, 2)}
+      <Surface style={card}>
+        <View style={row}>
+          <Logo size={42} />
+          {txt("DayMind 0.1.0", 19, p.text, 2)}
+        </View>
         {txt(l("Try the demo", "体验演示"), 16, p.accent, 1)}
         {txt(
           l(
@@ -1678,7 +1490,7 @@ function DayMind() {
         {link(ArrowUpRight, "GitHub", () =>
           Linking.openURL("https://github.com/chuaudarymuhammadusman/daymind"),
         )}
-      </View>
+      </Surface>
     );
   }
   function panel() {
@@ -1769,6 +1581,19 @@ function DayMind() {
             },
             Trash2,
           )}
+        </>
+      );
+    if (sheet === "quick")
+      return (
+        <>
+          <Preferences {...prefs} />
+          {reduce &&
+            sub(
+              l(
+                "Reduced motion is enabled on your device.",
+                "设备已开启减弱动态效果。",
+              ),
+            )}
         </>
       );
     if (sheet === "menu")
@@ -1931,6 +1756,7 @@ function DayMind() {
   const labels: Record<string, string> = {
     task: exists ? l("Edit task", "编辑任务") : l("New task", "新增任务"),
     menu: "DayMind",
+    quick: l("Quick settings", "快捷设置"),
     plan: l("Plan my day", "规划今天"),
     rescue: l("Rescue my day", "重新规划"),
     draft: l("Review tasks", "查看任务"),
@@ -1945,7 +1771,10 @@ function DayMind() {
       <SafeAreaView
         style={{ flex: 1, backgroundColor: p.bg, padding: 24, gap: 18 }}
       >
-        {txt("DayMind")}
+        <View style={row}>
+          <Logo size={38} />
+          {txt("DayMind")}
+        </View>
         {txt(
           "Unable to read storage. Your data has not been overwritten. Check storage permissions and reopen.",
         )}{" "}
@@ -1970,245 +1799,230 @@ function DayMind() {
   if (!ready || (!fonts && !fontError))
     return (
       <View
-        style={{ flex: 1, backgroundColor: p.bg, justifyContent: "center" }}
+        style={{
+          flex: 1,
+          backgroundColor: p.bg,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 10,
+        }}
       >
+        <Logo size={90} />
         <ActivityIndicator color={p.accent} />
       </View>
     );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }}>
-      <MotionEnabled.Provider value={motion}>
-        <StatusBar style={dark ? "light" : "dark"} />
-        <View
-          aria-hidden={!!sheet}
-          importantForAccessibility={sheet ? "no-hide-descendants" : "auto"}
-          style={{
-            flex: 1,
-            flexDirection: "row",
-            alignSelf: "center",
-            width: "100%",
-            maxWidth: 1020,
-          }}
-        >
-          {wide && (
-            <ScrollView
-              style={{
-                maxWidth: 225,
-                borderRightWidth: 1,
-                borderColor: p.line,
-              }}
-              contentContainerStyle={{ padding: 16, gap: 6 }}
-            >
-              <View style={{ ...row, padding: 12 }}>
-                <Sparkles color={p.accent} />
-                {txt("DayMind", 21, p.text, 2)}
-              </View>
-              {titles.map((_, i) => nav(i, true))}
-            </ScrollView>
-          )}
+      <skin.Provider value={{ dark, zh, p, fonts }}>
+        <MotionEnabled.Provider value={motion}>
+          <StatusBar style={dark ? "light" : "dark"} />
           <View
-            style={{
-              ...grow,
-              maxWidth: 660,
-              marginHorizontal: "auto",
-              width: "100%",
-            }}
-          >
-            <View
-              style={{
-                ...row,
-                paddingHorizontal: small ? 12 : 18,
-                minHeight: 62,
-                gap: 8,
-              }}
-            >
-              {!wide &&
-                icon(
-                  tab > 4 ? ChevronLeft : Menu,
-                  tab > 4 ? l("Back", "返回") : l("Menu", "菜单"),
-                  () => (tab > 4 ? navigate(0) : open("menu")),
-                  p.text,
-                  { backgroundColor: p.card, borderRadius: 16 },
-                )}
-              <View style={grow}>
-                {txt(
-                  tab === 0 ? "DayMind" : word(titles[tab]),
-                  tab === 0 ? 20 : 21,
-                  p.text,
-                  2,
-                )}
-              </View>
-              {d.demo && tab === 0 && !small && banner()}
-              {icon(
-                Bell,
-                l("Notification center", "通知中心"),
-                () => {
-                  find("");
-                  filter(-1);
-                  navigate(6);
-                },
-                alerts.length ? p.warn : p.sub,
-              )}
-              {tab <= 2 &&
-                icon(Plus, l("Add task", "新增任务"), () => editor(), p.on, {
-                  backgroundColor: p.accent,
-                  borderRadius: 15,
-                })}
-            </View>
-            {failure === "write" &&
-              txt(
-                l(
-                  "Storage full or blocked. Changes may be lost.",
-                  "存储失败，更改可能丢失。",
-                ),
-                14,
-                p.warn,
-              )}
-            {area >= 0 &&
-              tab !== 0 &&
-              [1, 2, 3, 5, 6, 7, 10].includes(tab) &&
-              touch(
-                l("Clear filter", "清除筛选"),
-                () => filter(-1),
-                <>
-                  {txt(word(areas[area]), 14, p.areas[area], 1)}
-                  <X size={16} color={p.sub} />
-                </>,
-                row,
-              )}
-            {current &&
-              tab !== 7 &&
-              touch(
-                word(titles[7]),
-                () => navigate(7),
-                txt(
-                  word(titles[7]) +
-                    " · " +
-                    Math.ceil(remaining / 60) +
-                    l(" min", "分钟"),
-                  14,
-                  p.mint,
-                  1,
-                ),
-              )}
-            {alerts.length > 0 &&
-              tab !== 6 &&
-              touch(
-                l("Due reminders", "到期提醒"),
-                () => {
-                  filter(-1);
-                  find("");
-                  navigate(6);
-                },
-                txt(alerts[0].title, 15, p.warn, 1),
-              )}
-            <ScrollView
-              key={tab}
-              ref={scroll}
-              style={grow}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{
-                paddingHorizontal: small ? 15 : 21,
-                paddingTop: 9,
-                paddingBottom: 100,
-                gap: tab === 0 ? 20 : 15,
-              }}
-            >
-              {[
-                home,
-                tasks,
-                dates,
-                assistant,
-                profile,
-                notes,
-                notes,
-                focusPage,
-                historyPage,
-                memory,
-                insights,
-                settings,
-                about,
-              ][tab]()}
-            </ScrollView>
-
-            {!wide && (
-              <View
-                style={{
-                  ...row,
-                  gap: 0,
-                  paddingHorizontal: 6,
-                  backgroundColor: p.card,
-                  paddingBottom: 4,
-                  paddingTop: 3,
-                  borderTopWidth: 1,
-                  borderColor: p.line,
-                }}
-              >
-                {titles.slice(0, 5).map((_, i) => nav(i))}
-              </View>
-            )}
-          </View>
-        </View>
-        <Modal
-          visible={!!sheet}
-          transparent
-          onRequestClose={close}
-          animationType={motion ? "fade" : "none"}
-        >
-          <KeyboardAvoidingView
+            aria-hidden={!!sheet}
+            importantForAccessibility={sheet ? "no-hide-descendants" : "auto"}
             style={{
               flex: 1,
-              justifyContent: wide ? "center" : "flex-end",
-              backgroundColor: "#05041199",
-              paddingTop: insets.top + 12,
+              flexDirection: "row",
+              alignSelf: "center",
+              width: "100%",
+              maxWidth: 1360,
             }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              onPress={close}
-              accessibilityLabel={l("Cancel", "取消")}
-            />
-            <View
+            {wide && <Sidebar {...sidebar} />}
+            <View style={{ ...grow, minWidth: 0, overflow: "hidden" }}>
+              <Header
+                {...sidebar}
+                wide={wide}
+                menu={() => open("menu")}
+                notify={() => {
+                  find("");
+                  filter(-1);
+                  navigate(6);
+                }}
+                alert={!!alerts.length}
+                add={() => editor()}
+                manage={() => open("demo")}
+              />
+              {failure === "write" &&
+                txt(
+                  l(
+                    "Storage full or blocked. Changes may be lost.",
+                    "存储失败，更改可能丢失。",
+                  ),
+                  14,
+                  p.warn,
+                )}
+              {area >= 0 &&
+                tab !== 0 &&
+                [1, 2, 3, 5, 6, 7, 10].includes(tab) &&
+                touch(
+                  l("Clear filter", "清除筛选"),
+                  () => filter(-1),
+                  <>
+                    {txt(word(areas[area]), 14, p.areas[area], 1)}
+                    <X size={16} color={p.sub} />
+                  </>,
+                  row,
+                )}
+              {current &&
+                tab !== 7 &&
+                touch(
+                  word(titles[7]),
+                  () => navigate(7),
+                  txt(
+                    word(titles[7]) +
+                      " · " +
+                      Math.ceil(remaining / 60) +
+                      l(" min", "分钟"),
+                    14,
+                    p.mint,
+                    1,
+                  ),
+                )}
+              {alerts.length > 0 &&
+                tab !== 6 &&
+                touch(
+                  l("Due reminders", "到期提醒"),
+                  () => {
+                    filter(-1);
+                    find("");
+                    navigate(6);
+                  },
+                  txt(alerts[0].title, 15, p.warn, 1),
+                )}
+
+              <Arrival route={tab} style={grow}>
+                <ScrollView
+                  ref={scroll}
+                  testID="page-scroll"
+                  style={grow}
+                  onScroll={(event) => {
+                    positions.current[tab] = Math.max(
+                      0,
+                      event.nativeEvent.contentOffset.y,
+                    );
+                  }}
+                  scrollEventThrottle={16}
+                  bounces={motion}
+                  alwaysBounceVertical={motion}
+                  overScrollMode="auto"
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{
+                    width: "100%",
+                    maxWidth: tab === 0 ? undefined : 780,
+                    alignSelf: "center",
+                    paddingHorizontal: wide
+                      ? width >= 1000
+                        ? 32
+                        : 22
+                      : small
+                        ? 13
+                        : 16,
+                    paddingTop: wide ? 11 : 6,
+                    paddingBottom: wide ? 45 : 128,
+                    gap: tab === 0 ? (wide ? 22 : 16) : 15,
+                  }}
+                >
+                  {[
+                    home,
+                    tasks,
+                    dates,
+                    assistant,
+                    profile,
+                    notes,
+                    notes,
+                    focusPage,
+                    historyPage,
+                    memory,
+                    insights,
+                    settings,
+                    about,
+                  ][tab]()}
+                </ScrollView>
+              </Arrival>
+              {!wide && <Dock {...navigation} still={d.starStill} />}
+            </View>
+          </View>
+          <Modal
+            visible={!!sheet}
+            transparent
+            onRequestClose={close}
+            animationType="none"
+          >
+            <KeyboardAvoidingView
               style={{
-                width: "100%",
-                maxWidth: 550,
-                alignSelf: "center",
-                maxHeight: "95%",
-                backgroundColor: p.card,
-                borderTopLeftRadius: 26,
-                borderTopRightRadius: 26,
-                borderRadius: wide ? 26 : 0,
-                paddingHorizontal: 21,
-                paddingBottom: insets.bottom + 12,
+                flex: 1,
+                justifyContent: wide ? "center" : "flex-end",
+                backgroundColor: p.veil,
+                paddingTop: insets.top + 12,
               }}
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-              <View
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                accessibilityRole="button"
+                onPress={close}
+                accessibilityLabel={l("Cancel", "取消")}
+              />
+              <Arrival
+                vertical
+                route={sheet}
                 style={{
-                  ...row,
-                  justifyContent: "space-between",
-                  paddingVertical: 9,
+                  width: "100%",
+                  maxWidth: sheet === "quick" ? 450 : 550,
+                  alignSelf: "center",
+                  maxHeight: "95%",
+                  backgroundColor:
+                    sheet === "quick" || sheet === "menu"
+                      ? "transparent"
+                      : p.card,
+                  borderTopLeftRadius: 26,
+                  borderTopRightRadius: 26,
+                  borderRadius: wide ? 26 : 0,
+                  paddingHorizontal: small ? 15 : 21,
+                  paddingBottom: insets.bottom + 12,
                 }}
               >
-                {txt(
-                  labels[sheet] || l("Are you sure?", "确定吗？"),
-                  21,
-                  p.text,
-                  2,
+                {(sheet === "quick" || sheet === "menu") && (
+                  <Glass radius={26} />
                 )}
-                {icon(X, l("Close", "关闭"), close)}
-              </View>
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ gap: 13, paddingBottom: 14 }}
-              >
-                {!!sheet && panel()}
-              </ScrollView>
-            </View>
-          </KeyboardAvoidingView>
-        </Modal>
-      </MotionEnabled.Provider>
+                <View
+                  style={{
+                    ...row,
+                    justifyContent: "space-between",
+                    paddingVertical: 9,
+                  }}
+                >
+                  <View style={{ ...row, ...grow, gap: 5 }}>
+                    {sheet === "menu" && <Logo size={34} />}
+                    {txt(
+                      labels[sheet] || l("Are you sure?", "确定吗？"),
+                      21,
+                      p.text,
+                      2,
+                    )}
+                  </View>
+                  {icon(X, l("Close", "关闭"), close)}
+                </View>
+                {sheet === "menu" && height >= 560 && (
+                  <View style={{ paddingBottom: 12 }}>
+                    <Preferences {...prefs} compact />
+                  </View>
+                )}
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ gap: 13, paddingBottom: 14 }}
+                >
+                  {sheet === "menu" && height < 560 && (
+                    <Preferences {...prefs} compact />
+                  )}
+                  {!!sheet && panel()}
+                </ScrollView>
+              </Arrival>
+            </KeyboardAvoidingView>
+          </Modal>
+        </MotionEnabled.Provider>
+      </skin.Provider>
     </SafeAreaView>
   );
 }
