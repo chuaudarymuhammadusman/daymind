@@ -1,10 +1,11 @@
+import { ElasticScroll } from "./ElasticScroll";
 import { SelectionTrack } from "./ChoiceBar";
 import { Star, Logo } from "./Star";
 import { type Appearance, resolveScene } from "./appearance";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "react-native";
 import React, { useState } from "react";
-import { Animated, View, ScrollView, useWindowDimensions } from "react-native";
+import { Animated, View, useWindowDimensions } from "react-native";
 import { SvgXml } from "react-native-svg";
 import {
   Menu,
@@ -389,7 +390,9 @@ export function Sidebar({
           DayMind
         </Label>
       </View>
-      <ScrollView
+      <ElasticScroll
+        style={{ flex: 1 }}
+        testID="sidebar-scroll"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 12 }}
       >
@@ -464,7 +467,7 @@ export function Sidebar({
             </React.Fragment>
           );
         })}
-      </ScrollView>
+      </ElasticScroll>
       <View
         style={{
           ...row,

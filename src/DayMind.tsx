@@ -1,3 +1,4 @@
+import { ElasticScroll } from "./ElasticScroll";
 import { type Appearance, appearanceOf } from "./appearance";
 import { MotionEnabled, useReducedMotion, FocusDial } from "./Motion";
 import React, { useState, useEffect, useRef } from "react";
@@ -1891,7 +1892,8 @@ function DayMind() {
                 )}
 
               <Arrival route={tab} style={grow}>
-                <ScrollView
+                <ElasticScroll
+                  route={tab}
                   ref={scroll}
                   testID="page-scroll"
                   style={grow}
@@ -1902,9 +1904,6 @@ function DayMind() {
                     );
                   }}
                   scrollEventThrottle={16}
-                  bounces={motion}
-                  alwaysBounceVertical={motion}
-                  overScrollMode="auto"
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{
@@ -1938,7 +1937,7 @@ function DayMind() {
                     settings,
                     about,
                   ][tab]()}
-                </ScrollView>
+                </ElasticScroll>
               </Arrival>
               {!wide && <Dock {...navigation} still={d.starStill} />}
             </View>
@@ -2009,7 +2008,9 @@ function DayMind() {
                     <Preferences {...prefs} compact />
                   </View>
                 )}
-                <ScrollView
+                <ElasticScroll
+                  route={sheet}
+                  testID="panel-scroll"
                   keyboardShouldPersistTaps="handled"
                   contentContainerStyle={{ gap: 13, paddingBottom: 14 }}
                 >
@@ -2017,7 +2018,7 @@ function DayMind() {
                     <Preferences {...prefs} compact />
                   )}
                   {!!sheet && panel()}
-                </ScrollView>
+                </ElasticScroll>
               </Arrival>
             </KeyboardAvoidingView>
           </Modal>
