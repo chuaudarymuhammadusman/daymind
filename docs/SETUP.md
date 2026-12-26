@@ -52,7 +52,7 @@ Playwright uses installed Chrome and starts the loopback server automatically. T
 
 ## 6. Deploy a copy
 
-Import the repository into Vercel using a personal account. Use Node 24, the repository root, install with `npm ci`, build with `npm run build` and publish `dist`. The checked-in vercel.json sets the build and output options. No environment variables are required. Verify the production URL in a private browser and try a reload offline. Retain a local release copy for classrooms with limited connectivity.
+Import the repository into Vercel using a personal account. Use Node 24, the repository root, install with `npm ci`, build with `npm run build` and publish `dist`. The checked-in vercel.json sets the build and output options. No environment variables are required. Verify the production URL in a private browser and try a reload offline. Retain a local release copy for review environments with limited connectivity.
 
 ### Updating an installed copy
 

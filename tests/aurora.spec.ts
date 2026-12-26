@@ -135,32 +135,42 @@ test("same Starfish artwork, dock dimensions and task state across tabs", async 
   await expect(button(page, "Complete Study neural networks")).toBeVisible();
 });
 
-test("elastic edges rebound and Starfish turns only on tap", async ({
+test("native wheel scrolling stays responsive at both edges in motion and still mode", async ({
   page,
 }) => {
+  for (const preference of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion: preference });
+    await page.goto("/");
+    const scroll = page.getByTestId("page-scroll");
+    await expect(scroll).toBeVisible();
+    const top = () => scroll.evaluate((el) => el.scrollTop);
+    const remaining = () =>
+      scroll.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+    await expect.poll(remaining).toBeGreaterThan(100);
+    const box = (await scroll.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Wheel past the top, then immediately move into the content.
+    await page.mouse.wheel(0, -180);
+    await page.mouse.wheel(0, 180);
+    await expect.poll(top).toBeGreaterThan(20);
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(remaining).toBeLessThan(1);
+    const last = await button(page, "Add note").boundingBox();
+    const dock = await page.getByTestId("dock").boundingBox();
+    expect(last!.y + last!.height).toBeLessThan(dock!.y);
+    // Reverse at the lower edge; the scrollbar must not remain locked.
+    await page.mouse.wheel(0, 180);
+    await page.mouse.wheel(0, -180);
+    await expect.poll(remaining).toBeGreaterThan(20);
+    await page.mouse.wheel(0, -3000);
+    await expect.poll(top).toBeLessThan(1);
+  }
+});
+
+test("Starfish turns only on tap and respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const tap = press(page);
-  const scroll = page.getByTestId("page-scroll");
-  await expect(scroll).toBeVisible();
-  const pull = (deltaY: number) =>
-    scroll.evaluate(async (el, delta) => {
-      el.dispatchEvent(
-        new WheelEvent("wheel", { bubbles: true, deltaY: delta }),
-      );
-      await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
-      return new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42;
-    }, deltaY);
-  const offset = () =>
-    scroll.evaluate(
-      (el) => new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42,
-    );
-  expect(await pull(-95)).toBeGreaterThan(0);
-  await expect.poll(offset).toBeCloseTo(0, 1);
-  await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  expect(await pull(95)).toBeLessThan(0);
-  await expect.poll(offset).toBeCloseTo(0, 1);
   await tap("Assistant");
   const hero = page.getByTestId("starfish-hero");
   const yaw = () =>
@@ -179,47 +189,66 @@ test("elastic edges rebound and Starfish turns only on tap", async ({
   await expect.poll(yaw).toBeCloseTo(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(button(page, "Turn Starfish")).toHaveCount(0);
-  expect(await pull(-95)).toBe(0);
 });
 
-test("thumb drags unwind gently and rebound on release at both edges", async ({
+test("native touch scrolling remains usable after outward drags at both edges", async ({
   page,
   context,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const session = await context.newCDPSession(page);
-  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-  const drag = (
-    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
-    y?: number,
-  ) =>
-    session.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: y === undefined ? [] : [{ x: 152, y }],
-    });
+  await session.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 1,
+  });
   const scroll = page.getByTestId("page-scroll");
   await expect(scroll).toBeVisible();
-  const offset = () =>
+  const top = () => scroll.evaluate((el) => el.scrollTop);
+  const remaining = () =>
+    scroll.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  const viewportTranslation = () =>
     scroll.evaluate(
       (el) => new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42,
     );
-  for (const side of [1, -1]) {
-    await scroll.evaluate((el, sign) => {
-      el.scrollTop = sign > 0 ? 0 : el.scrollHeight;
-    }, side);
-    await drag("touchStart", 400);
-    for (const d of [30, 70, 120, 160]) await drag("touchMove", 400 + d * side);
-    await expect.poll(async () => side * (await offset())).toBeGreaterThan(40);
-    const peak = side * (await offset());
-    await drag("touchMove", 400 + 152 * side);
-    await expect.poll(async () => side * (await offset())).toBeLessThan(peak);
-    // A tiny reversal must not snap to rest while the finger is still down.
-    await page.waitForTimeout(100);
-    expect(side * (await offset())).toBeGreaterThan(peak - 8);
-    await drag(side === 1 ? "touchEnd" : "touchCancel");
-    await expect.poll(offset, { intervals: [16], timeout: 650 }).toBe(0);
+  await expect.poll(remaining).toBeGreaterThan(100);
+  const box = (await scroll.boundingBox())!;
+  const x = Math.round(box.x + box.width / 2),
+    y = Math.round(box.y + box.height / 2);
+  async function swipe(dy: number, cancel = false) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    const steps = 6;
+    for (let i = 1; i <= steps; i++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: Math.round(y + (dy * i) / steps) }],
+      });
+      // Pace the input across compositor frames like a human drag, rather
+      // than coalescing all points into a single synthetic click.
+      await page.waitForTimeout(25);
+    }
+    const translation = await viewportTranslation();
+    await session.send("Input.dispatchTouchEvent", {
+      type: cancel ? "touchCancel" : "touchEnd",
+      touchPoints: [],
+    });
+    return translation;
   }
+  expect(await swipe(130)).toBe(0);
+  await expect.poll(top).toBeLessThan(1);
+  await swipe(-220);
+  await expect.poll(top).toBeGreaterThan(20);
+  await scroll.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect.poll(remaining).toBeLessThan(1);
+  expect(await swipe(-130, true)).toBe(0);
+  await expect.poll(remaining).toBeLessThan(1);
+  await swipe(220);
+  await expect.poll(remaining).toBeGreaterThan(20);
 });
 
 test("online launch bypasses stale cached HTML", async ({ page }) => {

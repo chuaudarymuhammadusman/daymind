@@ -14,9 +14,9 @@
 
 <a href="https://daymind-usman.vercel.app/launch.html"><img src="docs/launch.png" align="right" width="124" alt="Scan to open DayMind on a phone"></a>
 
-## What can I finish before my next class?
+## Plan the time you have
 
-DayMind checks the time you have, the work due soonest and the commitments you cannot move. Give it a list and it proposes a schedule you can edit before saving.
+DayMind is a personal productivity app built as a final university application development course project. It brings tasks, calendars, notes, reminders and focus sessions into one planner. Its local planning assistant considers deadlines, estimated durations and fixed commitments to propose a schedule you can review and edit before saving.
 
 **Try it now.** Scan the QR code or [open the guest planner](https://daymind-usman.vercel.app/launch.html). The starting tasks are fictional. Your edits stay on your device.
 
@@ -50,11 +50,11 @@ DayMind checks the time you have, the work due soonest and the commitments you c
 
 ## When the morning gets away from you
 
-Imagine it is **10:30**. You missed two one-hour work blocks. Class still starts at 11:00. Neither task fits the remaining half hour.
+Imagine it is **10:30**. You missed two one-hour work blocks, and a fixed meeting begins at 11:00. Neither task fits the remaining half hour.
 
-![The original 9 and 10 am tasks move to noon and 1 pm. Class stays at 11 am.](docs/rescue.svg)
+![The original 9 and 10 am tasks move to noon and 1 pm. The fixed meeting stays at 11 am.](docs/rescue.svg)
 
-**Rescue my day** leaves class alone, moves the high-priority report to noon and schedules design work at 13:00. You decide whether to apply the changes. This example runs through the [same scheduling function](src/domain.ts) as the app. [Recreate the chart](scripts/graphics.mjs) with `node scripts/graphics.mjs`.
+**Rescue my day** keeps the meeting fixed, moves the high-priority report to noon and schedules design work at 13:00. You decide whether to apply the changes. This example runs through the [same scheduling function](src/domain.ts) as the app. [Recreate the chart](scripts/graphics.mjs) with `node scripts/graphics.mjs`.
 
 ## Make it yours
 

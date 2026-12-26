@@ -31,7 +31,7 @@ const date = "2026-12-01";
 const demo = [
   { ...task("Report", date), high: true, minutes: 60, start: 540 },
   { ...task("Design", date), minutes: 60, start: 600 },
-  { ...task("Class", date), fixed: true, minutes: 60, start: 660 },
+  { ...task("Meeting", date), fixed: true, minutes: 60, start: 660 },
 ];
 const result = plan(demo, date, 630, -1, true, false);
 const x = (m) => 180 + 2.6 * (m - 540);
