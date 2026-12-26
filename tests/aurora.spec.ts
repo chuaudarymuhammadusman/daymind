@@ -167,7 +167,9 @@ test("native wheel scrolling stays responsive at both edges in motion and still 
   }
 });
 
-test("Starfish turns only on tap and respects reduced motion", async ({ page }) => {
+test("Starfish turns only on tap and respects reduced motion", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const tap = press(page);
@@ -191,64 +193,199 @@ test("Starfish turns only on tap and respects reduced motion", async ({ page }) 
   await expect(button(page, "Turn Starfish")).toHaveCount(0);
 });
 
-test("native touch scrolling remains usable after outward drags at both edges", async ({
+test("touch edge stretch releases quickly without moving native scroll or dock", async ({
   page,
   context,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
+  const scroll = page.getByTestId("page-scroll");
+  const visual = scroll.getByTestId("edge-content");
+  const dock = page.getByTestId("dock");
+  await expect(button(page, "Add note")).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const restingLayout = async () => ({
+    height: await scroll.evaluate((el) => el.scrollHeight),
+    plan: await button(page, "Plan my day").boundingBox(),
+    workspace: await button(page, "Work").boundingBox(),
+    last: await button(page, "Add note").boundingBox(),
+  });
+  await expect(visual).toHaveCount(0);
+  const baseline = await restingLayout();
   const session = await context.newCDPSession(page);
   await session.send("Emulation.setTouchEmulationEnabled", {
     enabled: true,
-    maxTouchPoints: 1,
+    maxTouchPoints: 2,
   });
-  const scroll = page.getByTestId("page-scroll");
-  await expect(scroll).toBeVisible();
+  await page.reload();
+  await expect(visual).toBeVisible();
+  await expect(button(page, "Add note")).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  expect(await restingLayout()).toEqual(baseline);
   const top = () => scroll.evaluate((el) => el.scrollTop);
   const remaining = () =>
     scroll.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
-  const viewportTranslation = () =>
-    scroll.evaluate(
-      (el) => new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42,
-    );
+  const offset = () =>
+    visual.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
+  const geometry = async () => ({
+    height: await scroll.evaluate((el) => el.scrollHeight),
+    viewport: await scroll.boundingBox(),
+    dock: await dock.boundingBox(),
+  });
   await expect.poll(remaining).toBeGreaterThan(100);
-  const box = (await scroll.boundingBox())!;
+  const rest = await geometry();
+  const box = rest.viewport!;
   const x = Math.round(box.x + box.width / 2),
     y = Math.round(box.y + box.height / 2);
-  async function swipe(dy: number, cancel = false) {
+  async function begin() {
     await session.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [{ x, y }],
+      touchPoints: [{ x, y, id: 1 }],
     });
-    const steps = 6;
-    for (let i = 1; i <= steps; i++) {
+  }
+  async function drag(dy: number, dx = 0, fromY = 0) {
+    for (let i = 1; i <= 6; i++) {
       await session.send("Input.dispatchTouchEvent", {
         type: "touchMove",
-        touchPoints: [{ x, y: Math.round(y + (dy * i) / steps) }],
+        touchPoints: [
+          {
+            x: Math.round(x + (dx * i) / 6),
+            y: Math.round(y + fromY + ((dy - fromY) * i) / 6),
+            id: 1,
+          },
+        ],
       });
-      // Pace the input across compositor frames like a human drag, rather
-      // than coalescing all points into a single synthetic click.
+      // Produce a real, frame-paced thumb gesture in Chromium.
       await page.waitForTimeout(25);
     }
-    const translation = await viewportTranslation();
+  }
+  async function end(cancel = false) {
     await session.send("Input.dispatchTouchEvent", {
       type: cancel ? "touchCancel" : "touchEnd",
       touchPoints: [],
     });
-    return translation;
   }
-  expect(await swipe(130)).toBe(0);
-  await expect.poll(top).toBeLessThan(1);
-  await swipe(-220);
+  const expectRest = () =>
+    expect.poll(offset, { intervals: [16], timeout: 500 }).toBeCloseTo(0, 1);
+
+  await begin();
+  await drag(130);
+  await expect.poll(offset).toBeGreaterThan(8);
+  expect(await offset()).toBeLessThanOrEqual(42);
+  expect(await top()).toBeLessThan(1);
+  expect(await geometry()).toEqual(rest);
+  await end();
+  await expectRest();
+  expect(await geometry()).toEqual(rest);
+
+  // Reversing while still held clears the stretch instead of resisting the thumb.
+  await begin();
+  await drag(130);
+  await expect.poll(offset).toBeGreaterThan(8);
+  await drag(80, 0, 130);
+  await expectRest();
+  await end();
+
+  // Ordinary inward scrolling remains native and does not translate the artwork.
+  await scroll.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await begin();
+  await drag(-120);
   await expect.poll(top).toBeGreaterThan(20);
+  expect(await offset()).toBe(0);
+  await end();
   await scroll.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
   await expect.poll(remaining).toBeLessThan(1);
-  expect(await swipe(-130, true)).toBe(0);
-  await expect.poll(remaining).toBeLessThan(1);
-  await swipe(220);
+
+  await begin();
+  await drag(-130);
+  await expect.poll(offset).toBeLessThan(-8);
+  expect(await offset()).toBeGreaterThanOrEqual(-42);
+  expect(await geometry()).toEqual(rest);
+  await end();
+  await expectRest();
+  expect(await geometry()).toEqual(rest);
+
+  await begin();
+  await drag(-130);
+  await expect.poll(offset).toBeLessThan(-8);
+  await end(true);
+  await expectRest();
+  await begin();
+  await drag(120);
   await expect.poll(remaining).toBeGreaterThan(20);
+  expect(await offset()).toBe(0);
+  await end();
+
+  // Horizontal input and reduced motion must never activate our fallback.
+  await scroll.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await begin();
+  await drag(12, 100);
+  expect(await offset()).toBe(0);
+  await end();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await begin();
+  await drag(130);
+  expect(await offset()).toBe(0);
+  await end();
+  expect(await geometry()).toEqual(rest);
+});
+
+test("touch feedback clears when a second finger joins an active pull", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const session = await context.newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 2,
+  });
+  await page.goto("/");
+  const scroll = page.getByTestId("page-scroll");
+  const visual = scroll.getByTestId("edge-content");
+  await expect(visual).toBeVisible();
+  const offset = () =>
+    visual.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
+  const box = (await scroll.boundingBox())!;
+  const x = Math.round(box.x + box.width / 2),
+    y = Math.round(box.y + box.height / 2);
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y, id: 1 }],
+  });
+  for (let d = 25; d <= 125; d += 25) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y + d, id: 1 }],
+    });
+    await page.waitForTimeout(25);
+  }
+  await expect.poll(offset).toBeGreaterThan(8);
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [
+      { x, y: y + 125, id: 1 },
+      { x: x + 25, y: y + 100, id: 2 },
+    ],
+  });
+  await expect
+    .poll(offset, { intervals: [16], timeout: 500 })
+    .toBeCloseTo(0, 1);
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
 });
 
 test("online launch bypasses stale cached HTML", async ({ page }) => {
