@@ -129,3 +129,74 @@ test("same Starfish artwork, dock dimensions and task state across tabs", async 
   await tap("Home");
   await expect(button(page, "Complete Study neural networks")).toBeVisible();
 });
+
+test("elastic edges rebound and Starfish turns only on tap", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const tap = press(page);
+  const scroll = page.getByTestId("page-scroll");
+  await expect(scroll).toBeVisible();
+  const pull = (deltaY: number) =>
+    scroll.evaluate(async (el, delta) => {
+      el.dispatchEvent(
+        new WheelEvent("wheel", { bubbles: true, deltaY: delta }),
+      );
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42;
+    }, deltaY);
+  const offset = () =>
+    scroll.evaluate(
+      (el) => new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42,
+    );
+  expect(await pull(-95)).toBeGreaterThan(0);
+  await expect.poll(offset).toBeCloseTo(0, 1);
+  await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  expect(await pull(95)).toBeLessThan(0);
+  await expect.poll(offset).toBeCloseTo(0, 1);
+  await tap("Assistant");
+  const hero = page.getByTestId("starfish-hero");
+  const yaw = () =>
+    hero
+      .getByTestId("star-yaw")
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11);
+  await expect(hero).toBeVisible();
+  const glance = () =>
+    hero
+      .getByTestId("left-eye")
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+  await expect.poll(glance).not.toBe(0);
+  expect(await yaw()).toBeCloseTo(1);
+  await tap("Turn Starfish");
+  await expect.poll(yaw, { intervals: [40] }).toBeLessThan(0);
+  await expect.poll(yaw).toBeCloseTo(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(button(page, "Turn Starfish")).toHaveCount(0);
+  expect(await pull(-95)).toBe(0);
+});
+
+test("online launch bypasses stale cached HTML", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener("controllerchange", resolve, {
+          once: true,
+        }),
+      );
+    const name = (await caches.keys()).find((key) =>
+      key.startsWith("daymind-"),
+    )!;
+    const cache = await caches.open(name);
+    for (const path of ["/", "/index.html"])
+      await cache.put(
+        path,
+        new Response("Outdated", { headers: { "content-type": "text/html" } }),
+      );
+  });
+  await page.reload();
+  await expect(button(page, "Plan my day")).toBeVisible();
+});

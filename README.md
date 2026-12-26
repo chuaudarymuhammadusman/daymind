@@ -22,12 +22,24 @@ DayMind checks the time you have, the work due soonest and the commitments you c
 
 <br clear="right">
 
-## A day in DayMind
+## One day, five views
 
 <p align="center">
-  <img src="docs/walkthrough.gif" width="31%" alt="Recorded walkthrough showing task completion, scheduling and switching to light mode">
+  <img src="docs/day.png" width="18.5%" alt="Home with a sunrise and today's schedule">
+  <img src="docs/tasks.png" width="18.5%" alt="Tasks grouped by date and completion">
+  <img src="docs/assistant.png" width="18.5%" alt="Starfish above the task capture field">
+  <img src="docs/calendar.png" width="18.5%" alt="Weekly calendar and timeline">
+  <img src="docs/profile.png" width="18.5%" alt="Local profile and preferences">
+</p>
+
+**Home** shows the next three tasks on a phone. Open **Tasks** for the full list or **Calendar** to move between days, weeks and months. Each view uses the same timeline. Complete a task in any of them and the others update immediately.
+
+## From a list to a focus session
+
+<p align="center">
+  <img src="docs/walkthrough.gif" width="31%" alt="Recorded walkthrough showing the dock, a tap on Starfish and the daily plan">
   &nbsp;
-  <img src="docs/calendar.png" width="31%" alt="Week view with completed tasks and a fixed meeting">
+  <img src="docs/home.png" width="31%" alt="Alpine at night with progress and workspace counts">
   &nbsp;
   <img src="docs/focus.png" width="31%" alt="Focus session with a live countdown ring">
 </p>
@@ -44,10 +56,10 @@ Imagine it is **10:30**. You missed two one-hour work blocks. Class still starts
 
 **Rescue my day** leaves class alone, moves the high-priority report to noon and schedules design work at 13:00. You decide whether to apply the changes. This example runs through the [same scheduling function](src/domain.ts) as the app. [Recreate the chart](scripts/graphics.mjs) with `node scripts/graphics.mjs`.
 
-## Three ways to make it yours
+## Make it yours
 
 <p align="center">
-  <img width="30%" src="docs/home.png" alt="Alpine at night in dark mode">
+  <img width="30%" src="docs/day.png" alt="Alpine in daylight">
   &nbsp;
   <img width="30%" src="docs/lagoon.png" alt="Lagoon in light mode">
   &nbsp;
@@ -57,6 +69,17 @@ Imagine it is **10:30**. You missed two one-hour work blocks. Class still starts
 - **Appearance** — Choose light, dark or system mode. Pair it with Alpine, Dusk, Lagoon or Sunset. Choose a day or night scene, or let it follow local time. The Starfish logo, progress bar and tab transitions respect reduced motion.
 - **Workspaces** — Filter by Work, Study, Goals or Daily. Fixed commitments in other spaces still protect their time.
 - **Memory** — Set a preferred time directly or let DayMind learn from completed tasks. Inspect the evidence, override a suggestion or clear the pattern.
+
+Tap the star in the dock to open Assistant. Tap the large star to make it turn. For a quiet interface, choose **⋯ → Still**. The same menu switches languages or changes the mountain scene independently of the theme.
+
+<details>
+<summary><b>See the desktop workspace</b></summary>
+
+On a wide screen the sidebar keeps the planner, tools and preferences in reach. The day's timeline sits beside the workspaces and suggestions.
+
+![Desktop view with a sidebar, timeline and suggestions](docs/desktop.png)
+
+</details>
 
 ## Try the full flow in three minutes
 
@@ -119,8 +142,8 @@ Visit [127.0.0.1:4179](http://127.0.0.1:4179). For native development, run `npm 
 | Check | How to reproduce | Coverage |
 | --- | --- | --- |
 | TypeScript | `npm run check` | Shared mobile and web code |
-| [6 domain tests](tests/domain.test.mjs) | `npm test` | Dates, conflicts, overflow, language, learning and energy |
-| [6 browser tests](tests/app.spec.ts) | `npm run e2e` | Guest flows, offline reload, motion, appearance and focus |
+| [Planning](tests/domain.test.mjs) and [appearance](tests/appearance.test.mjs) | `npm test` | Scheduling, learning, contrast and scene changes |
+| [Guest flows](tests/app.spec.ts) and [interface](tests/aurora.spec.ts) | `npm run e2e` | Offline restart, stale cache recovery, movement, language and focus |
 | [Native exports](.github/workflows/check.yml) | [Build commands](docs/SETUP.md#5-reproduce-the-checks) | iOS and Android JavaScript bundles |
 
 The browser tests use Chrome. Native exports still require physical-device testing before a store release.
@@ -129,4 +152,4 @@ The browser tests use Chrome. Native exports still require physical-device testi
 
 **Project by [Muhammad Usman](https://github.com/chuaudarymuhammadusman)**
 
-Built with React Native, Expo and TypeScript. [Original DayMind artwork](src/art.ts) · [Lucide icons](docs/Lucide-LICENSE.txt) · [Manrope typeface](docs/Manrope-LICENSE.txt) · [Expo template license](LICENSE)
+Built with React Native, Expo and TypeScript. [Starfish](assets/glass-star.png) · [Alpine](assets/alpine.png) · [Lucide icons](docs/Lucide-LICENSE.txt) · [Manrope typeface](docs/Manrope-LICENSE.txt) · [Expo template license](LICENSE)

@@ -54,8 +54,14 @@ Playwright uses installed Chrome and starts the loopback server automatically. T
 
 Import the repository into Vercel using a personal account. Use Node 24, the repository root, install with `npm ci`, build with `npm run build` and publish `dist`. The checked-in vercel.json sets the build and output options. No environment variables are required. Verify the production URL in a private browser and try a reload offline. Retain a local release copy for classrooms with limited connectivity.
 
+### Updating an installed copy
+
+An online launch checks for fresh HTML. If the connection fails, the app opens the last fully cached release. The first time you upgrade from the older cache-first version, open DayMind online, wait for the update to download, then reload or reopen it. Save any unfinished draft first. Keep the same address and browser profile so your saved planner remains available. Clearing site data deletes the local planner.
+
+A Git push updates the repository. Only projects with automatic deployments configured also publish the site on push. For a manual release, deploy the reviewed commit to the existing Vercel project, then check that the production address shows the Starfish logo and the five-tab dock on a phone.
+
 ## Limitations
 
-This first release is intended for course review. Local device storage is not encrypted by DayMind. Avoid sensitive data on shared devices. One active tab per planner is recommended. Clearing site or app storage deletes records. No background notification permission, account or external generative model is used. The planner understands a limited set of time and priority phrases. Dates and time estimates should be reviewed.
+DayMind stores the planner on this device. Avoid sensitive data on shared devices. Use one active tab per planner. Clearing site or app storage deletes records. Reminders work while DayMind is open. The local planner understands a limited set of time and priority phrases. Review dates and estimates before saving.
 
 An initial npm audit after compatible fixes reported eight findings, including two high severity, in dependency trees for SVG parsing and Expo tooling. App artwork is bundled and fixed. The app does not load user-supplied SVG. Rerun `npm audit` before wider deployment and review compatible upstream upgrades. Never use a forced downgrade as an automatic fix.

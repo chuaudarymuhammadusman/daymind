@@ -2,6 +2,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 const root = resolve("dist");
+const port = Number(process.env.DAYMIND_PORT || 4179);
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -29,6 +30,6 @@ http
       res.end();
     }
   })
-  .listen(4179, "127.0.0.1", () =>
-    console.log("DayMind at http://127.0.0.1:4179"),
+  .listen(port, "127.0.0.1", () =>
+    console.log("DayMind at http://127.0.0.1:" + port),
   );

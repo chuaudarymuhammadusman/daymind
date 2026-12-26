@@ -21,16 +21,30 @@ try {
   await tap("Night");
   await tap("Close");
   await shot("home");
+  await tap("Tasks");
+  await shot("tasks");
   await tap("Calendar");
   await shot("calendar");
   await tap("Assistant");
+  await page.waitForTimeout(1030);
   await shot("assistant");
+  await tap("Profile");
+  await shot("profile");
   await tap("Menu");
   await tap("Focus");
   await tap("Start");
   await page.waitForTimeout(1500);
   await shot("focus");
   await tap("Reset");
+  await tap("Home");
+  await tap("Quick settings");
+  await tap("Day");
+  await tap("Light");
+  await tap("Close");
+  await shot("day");
+  await page.setViewportSize({ width: 1280, height: 920 });
+  await shot("desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const [name, theme, land] of [
     ["lagoon", "Light", "Lagoon"],
     ["sunset", "Dark", "Sunset"],
