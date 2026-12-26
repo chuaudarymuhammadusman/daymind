@@ -150,6 +150,6 @@ The browser tests use Chrome. Native exports still require physical-device testi
 
 ---
 
-**Project by [Muhammad Usman](https://github.com/chuaudarymuhammadusman)**
+**Project by [Kazim Muhammad Usman](https://github.com/chuaudarymuhammadusman)**
 
 Built with React Native, Expo and TypeScript. [Starfish](assets/glass-star.png) · [Alpine](assets/alpine.png) · [Lucide icons](docs/Lucide-LICENSE.txt) · [Manrope typeface](docs/Manrope-LICENSE.txt) · [Expo template license](LICENSE)
