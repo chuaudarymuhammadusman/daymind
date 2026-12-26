@@ -1,4 +1,9 @@
+/// <reference types="node" />
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { dateKey, fresh, task } from "../src/domain";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
@@ -199,4 +204,77 @@ test("online launch bypasses stale cached HTML", async ({ page }) => {
   });
   await page.reload();
   await expect(button(page, "Plan my day")).toBeVisible();
+});
+
+test("README Launch escapes the original offline homepage and keeps tasks", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  // An isolated origin lets us install a legacy worker without shipping it.
+  const legacy = `
+    self.addEventListener("install", e => e.waitUntil((async () => {
+      const cache = await caches.open("daymind-legacy");
+      for (const path of ["/", "/index.html"])
+        await cache.put(path, new Response("Old planner", {headers: {"Content-Type":"text/html"}}));
+    })()));
+    self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+    self.addEventListener("fetch", e => e.respondWith((async () => {
+      const cache = await caches.open("daymind-legacy");
+      return await cache.match(e.request, {ignoreSearch:true}) || fetch(e.request);
+    })()));`;
+  const server = createServer(async (req, res) => {
+    if (req.url === "/start") {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      return res.end("First visit");
+    }
+    if (req.url === "/legacy.js") {
+      res.writeHead(200, { "Content-Type": "text/javascript" });
+      return res.end(legacy);
+    }
+    try {
+      const response = await fetch(baseURL + req.url!);
+      res.writeHead(response.status, {
+        "Content-Type":
+          response.headers.get("content-type") || "application/octet-stream",
+      });
+      res.end(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      res.writeHead(502).end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const root = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+  try {
+    const readme = readFileSync("README.md", "utf8");
+    const link = readme.match(/\[Launch DayMind [^\]]*\]\(([^)]+)\)/)![1];
+    const launch = root + new URL(link).pathname;
+    await page.goto(root + "/start");
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/legacy.js");
+      await navigator.serviceWorker.ready;
+    });
+    await page.goto(root + "/?new=1");
+    await expect(page.getByText("Old planner")).toBeVisible();
+    const planner = fresh(false);
+    planner.tasks.push({ ...task("Keep my report", dateKey()), start: 600 });
+    await page.evaluate(
+      (data) => localStorage.setItem("daymind.v1", JSON.stringify(data)),
+      planner,
+    );
+    await page.goto(launch);
+    await expect(page.getByTestId("starfish").first()).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
+      )
+      .toBe(root + "/sw.js");
+    await context.setOffline(true);
+    await page.goto(launch);
+    await expect(page.getByTestId("starfish").first()).toBeVisible();
+    await expect(button(page, "Complete Keep my report")).toBeVisible();
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
 });

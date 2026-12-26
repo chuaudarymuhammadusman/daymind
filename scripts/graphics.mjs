@@ -1,18 +1,30 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { plan, task, clock } from "../src/domain.ts";
-import { panorama } from "../src/art.ts";
 const svg = (height, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${height}" width="1200" height="${height}" font-family="Inter,Arial,sans-serif" fill="#faf9ff">${body}</svg>`;
-const title = `<defs><clipPath id="round"><rect width="1200" height="402" rx="32"/></clipPath></defs>
+const artwork = (name) =>
+  readFileSync("assets/" + name + ".png").toString("base64");
+// Same night half of the alpine scene as the Home card.
+const title = `<defs>
+<clipPath id="round"><rect width="1200" height="402" rx="32"/></clipPath>
+<linearGradient id="shade">
+  <stop stop-color="#08142b" offset=".115"/>
+  <stop offset=".28" stop-color="#081734" stop-opacity=".88"/>
+  <stop offset=".54" stop-color="#091633" stop-opacity=".24"/>
+  <stop offset=".8" stop-color="#061332" stop-opacity="0"/>
+</linearGradient>
+</defs>
 <g clip-path="url(#round)">
-${panorama().replace("<svg ", '<svg width="1200" height="402" ')}
-<image x="763" y="12" width="370" height="370" href="data:image/png;base64,${readFileSync("assets/glass-star.png").toString("base64")}"/>
-<g transform="translate(76 78)">
+<rect width="1200" height="402" fill="#08142b"/>
+<image x="136" y="-551" width="1064" height="1064" preserveAspectRatio="none" href="data:image/png;base64,${artwork("alpine")}"/>
+<rect width="1200" height="402" fill="url(#shade)"/>
+<image x="846" y="63" width="288" height="288" href="data:image/png;base64,${artwork("glass-star")}"/>
+<g transform="translate(64 77)">
 <circle cy="-6" cx="6" r="6" fill="#95f5d7"/>
-<text x="24" font-weight="bold" font-size="17" letter-spacing="4" fill="#c6baf7">PERSONAL PLANNER</text>
-<text x="-6" y="117" font-weight="bold" font-size="112" letter-spacing="-6">DayMind</text>
-<text y="176" font-size="34">Make room for what matters.</text>
-<text y="246" font-size="21" fill="#e0dbff" font-weight="bold">Android　 ·　 iOS　 ·　 Web</text>
+<text x="24" font-weight="bold" font-size="17" letter-spacing="4" fill="#c7e4ff">PERSONAL PLANNER</text>
+<text x="-6" y="117" font-weight="bold" font-size="110" letter-spacing="-5">DayMind</text>
+<text y="172" font-size="32">Make room for what matters.</text>
+<text y="246" font-size="21" fill="#d8e9ff" font-weight="bold">Android　 ·　 iOS　 ·　 Web</text>
 </g></g>`;
 writeFileSync("docs/daymind.svg", svg(402, title));
 const date = "2026-12-01";

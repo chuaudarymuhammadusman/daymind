@@ -20,8 +20,14 @@ if ('serviceWorker' in navigator) {
 </script></body>`,
   );
 writeFileSync("dist/index.html", index);
+// The original worker ignores query strings and serves its saved homepage.
+// Use a new path for external launches, keeping planner storage on this origin.
+writeFileSync("dist/launch.html", index);
 const paths = readdirSync("dist", { recursive: true, withFileTypes: true })
-  .filter((f) => f.isFile() && !["sw.js", "metadata.json"].includes(f.name))
+  .filter(
+    (f) =>
+      f.isFile() && !["sw.js", "metadata.json", "launch.html"].includes(f.name),
+  )
   .map(
     (f) =>
       "/" + relative("dist", f.parentPath + "/" + f.name).replaceAll("\\", "/"),

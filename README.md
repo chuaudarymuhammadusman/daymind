@@ -1,10 +1,10 @@
 <p align="center">
-  <a href="https://daymind-usman.vercel.app/"><img src="docs/daymind.svg" width="100%" alt="DayMind · Make room for what matters. Android, iOS and web."></a>
+  <a href="https://daymind-usman.vercel.app/launch.html"><img src="docs/daymind.svg" width="100%" alt="DayMind · Make room for what matters. Android, iOS and web."></a>
 </p>
 
 <div align="center">
 
-### [Launch DayMind ↗](https://daymind-usman.vercel.app/)　 ·　 [Install on your phone](docs/SETUP.md#1-choose-how-to-run-it)　 ·　 [Download source](https://github.com/chuaudarymuhammadusman/daymind/archive/refs/heads/main.zip)
+### [Launch DayMind ↗](https://daymind-usman.vercel.app/launch.html)　 ·　 [Install on your phone](docs/SETUP.md#1-choose-how-to-run-it)　 ·　 [Download source](https://github.com/chuaudarymuhammadusman/daymind/archive/refs/heads/main.zip)
 
 **English & 简体中文**　 /　 **Offline after first load**　 /　 **No account required**
 
@@ -12,13 +12,13 @@
 
 ---
 
-<a href="https://daymind-usman.vercel.app/"><img src="docs/launch.png" align="right" width="124" alt="Scan to open DayMind on a phone"></a>
+<a href="https://daymind-usman.vercel.app/launch.html"><img src="docs/launch.png" align="right" width="124" alt="Scan to open DayMind on a phone"></a>
 
 ## What can I finish before my next class?
 
 DayMind checks the time you have, the work due soonest and the commitments you cannot move. Give it a list and it proposes a schedule you can edit before saving.
 
-**Try it now.** Scan the QR code or [open the guest planner](https://daymind-usman.vercel.app/). The starting tasks are fictional. Your edits stay on your device.
+**Try it now.** Scan the QR code or [open the guest planner](https://daymind-usman.vercel.app/launch.html). The starting tasks are fictional. Your edits stay on your device.
 
 <br clear="right">
 

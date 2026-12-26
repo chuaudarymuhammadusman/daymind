@@ -49,7 +49,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (
     request.mode === "navigate" &&
-    ["/", "/index.html"].includes(url.pathname)
+    ["/", "/index.html", "/launch.html"].includes(url.pathname)
   ) {
     event.respondWith(openApp(request));
   } else if (paths.includes(url.pathname)) {

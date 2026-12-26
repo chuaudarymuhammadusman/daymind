@@ -56,7 +56,7 @@ Import the repository into Vercel using a personal account. Use Node 24, the rep
 
 ### Updating an installed copy
 
-An online launch checks for fresh HTML. If the connection fails, the app opens the last fully cached release. The first time you upgrade from the older cache-first version, open DayMind online, wait for the update to download, then reload or reopen it. Save any unfinished draft first. Keep the same address and browser profile so your saved planner remains available. Clearing site data deletes the local planner.
+If you still see the old robot, save any unfinished draft and close the old DayMind tabs. Open [Launch DayMind](https://daymind-usman.vercel.app/launch.html) online in the same browser profile. This link skips the original cached homepage while keeping your saved planner. Look for Starfish next to DayMind. Once the new release finishes downloading, you can reopen the installed app offline. Avoid clearing site data, which deletes the local planner.
 
 A Git push updates the repository. Only projects with automatic deployments configured also publish the site on push. For a manual release, deploy the reviewed commit to the existing Vercel project, then check that the production address shows the Starfish logo and the five-tab dock on a phone.
 

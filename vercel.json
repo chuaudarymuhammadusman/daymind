@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/launch.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
       "source": "/sw.js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
