@@ -182,6 +182,46 @@ test("elastic edges rebound and Starfish turns only on tap", async ({
   expect(await pull(-95)).toBe(0);
 });
 
+test("thumb drags unwind gently and rebound on release at both edges", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const session = await context.newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const drag = (
+    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+    y?: number,
+  ) =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 152, y }],
+    });
+  const scroll = page.getByTestId("page-scroll");
+  await expect(scroll).toBeVisible();
+  const offset = () =>
+    scroll.evaluate(
+      (el) => new DOMMatrix(getComputedStyle(el.parentElement!).transform).m42,
+    );
+  for (const side of [1, -1]) {
+    await scroll.evaluate((el, sign) => {
+      el.scrollTop = sign > 0 ? 0 : el.scrollHeight;
+    }, side);
+    await drag("touchStart", 400);
+    for (const d of [30, 70, 120, 160]) await drag("touchMove", 400 + d * side);
+    await expect.poll(async () => side * (await offset())).toBeGreaterThan(40);
+    const peak = side * (await offset());
+    await drag("touchMove", 400 + 152 * side);
+    await expect.poll(async () => side * (await offset())).toBeLessThan(peak);
+    // A tiny reversal must not snap to rest while the finger is still down.
+    await page.waitForTimeout(100);
+    expect(side * (await offset())).toBeGreaterThan(peak - 8);
+    await drag(side === 1 ? "touchEnd" : "touchCancel");
+    await expect.poll(offset, { intervals: [16], timeout: 650 }).toBe(0);
+  }
+});
+
 test("online launch bypasses stale cached HTML", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
