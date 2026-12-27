@@ -1789,7 +1789,7 @@ function DayMind() {
                 Array.isArray(data.events) &&
                 Array.isArray(data.notes)
               ) {
-                set(data);
+                set({ ...data, ...appearanceOf(data) });
                 loaded(true);
               }
             })

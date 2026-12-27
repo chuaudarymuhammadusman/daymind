@@ -1,6 +1,11 @@
-import { type Appearance, resolveScene, greetingKey } from "./appearance";
+import {
+  type Appearance,
+  landscapeId,
+  resolveScene,
+  greetingKey,
+} from "./appearance";
 import { Lens } from "./DockMaterial";
-import { Image } from "react-native";
+import { Wallpaper } from "./Wallpaper";
 import { useState } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 import { SvgXml } from "react-native-svg";
@@ -22,11 +27,10 @@ import {
 } from "lucide-react-native";
 import { Label, Tap, Surface, row, fill, useSkin } from "./Aurora";
 import { Guest } from "./Navigation";
-import { lifts } from "./palette";
+import { lifts, heroOverlay } from "./palette";
 import { Logo } from "./Star";
 import { Timeline } from "./Timeline";
-import { landscapes, objects } from "./landscape";
-import { Progress } from "./Motion";
+import { objects } from "./landscape";
 import { clock, type Task, type Data } from "./domain";
 type Props = {
   data: Data & Appearance;
@@ -72,6 +76,13 @@ function Landscape({
     : zh
       ? "已完成！"
       : "All clear!";
+  const copyWidth = desktop
+    ? 0.49
+    : width < 380
+      ? 0.55
+      : width < 490
+        ? 0.5
+        : 0.41;
   const cta = zh ? "规划今天" : "Plan my day";
   return (
     <View
@@ -80,38 +91,26 @@ function Landscape({
         borderRadius: 26,
         backgroundColor: p.card,
         boxShadow: lifts(p).card,
-        minHeight: desktop ? 225 : tiny ? 145 : 156,
+        minHeight: desktop
+          ? 235
+          : Math.max(
+              tiny ? 145 : 156,
+              Math.min(268, (width - (width >= 740 ? 245 : 32)) * 0.425),
+            ),
         justifyContent: "center",
       }}
     >
       <View
         testID={night ? "scene-night" : "scene-day"}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
       >
-        {(data.landscape ?? 3) === 3 ? (
-          <Image
-            fadeDuration={0}
-            source={require("../assets/alpine.png")}
-            resizeMode="stretch"
-            style={{
-              width: "100%",
-              height: "201%",
-              top: night ? "-100.5%" : 0,
-            }}
-          />
-        ) : (
-          <SvgXml
-            xml={landscapes[data.landscape!][Number(night)]}
-            width="100%"
-            height="100%"
-          />
-        )}
+        <Wallpaper id={landscapeId(data.landscape)} night={night} />
         <LinearGradient
           style={StyleSheet.absoluteFill}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
-          colors={[p.bg, p.bg + "EE", p.bg + "CC", p.bg + "00"]}
-          locations={[0, 0.29, 0.4, 0.57]}
+          colors={[p.bg, p.bg + "EE", p.bg + heroOverlay, p.bg + "00"]}
+          locations={[0, copyWidth * 0.62, copyWidth, copyWidth + 0.19]}
         />
         <View
           style={{
@@ -127,7 +126,7 @@ function Landscape({
           alignItems: "flex-start",
           paddingVertical: 12,
           paddingLeft: desktop ? 29 : tiny ? 15 : 21,
-          maxWidth: "61%",
+          maxWidth: `${copyWidth * 100}%`,
           gap: 3,
         }}
       >
@@ -150,7 +149,14 @@ function Landscape({
             marginBottom: 9,
           }}
         >
-          <Progress value={n ? done / n : 0} color={p.bar} />
+          <View
+            style={{
+              height: 5,
+              borderRadius: 6,
+              backgroundColor: p.bar,
+              width: `${n ? (100 * done) / n : 0}%`,
+            }}
+          />
         </View>
         <Tap
           label={cta}

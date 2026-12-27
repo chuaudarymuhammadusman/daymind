@@ -1,3 +1,5 @@
+// Minimum background opacity behind the hero copy, including its right edge.
+export const heroOverlay = "D6";
 const midnight = {
   bg: "#0D1423",
   card: "#172135",

@@ -3,9 +3,14 @@ import { createHash } from "node:crypto";
 import { relative } from "node:path";
 
 const index = readFileSync("dist/index.html", "utf8")
+  // Give tabs a fresh icon URL even if the original /favicon.ico is cached.
+  .replace(/<link\b[^>]*\brel=["'](?:shortcut )?icon["'][^>]*>/gi, "")
   .replace(
     "</head>",
-    `<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0D1423"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><style>button:focus-visible,[role=button]:focus-visible{outline:3px solid #9883fa;outline-offset:-3px}html{background:#0D1423}</style></head>`,
+    `<link rel="icon" type="image/png" sizes="64x64" href="/starfish-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#0D1423"><meta name="apple-mobile-web-app-capable" content="yes"><style>button:focus-visible,[role=button]:focus-visible{outline:3px solid #9883fa;outline-offset:-3px}html{background:#0D1423}</style></head>`,
   )
   .replace(
     "</body>",

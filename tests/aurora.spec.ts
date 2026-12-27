@@ -9,6 +9,94 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
 const press = (page: Page) => (name: string) => button(page, name).click();
 
+test("wallpapers switch offline and survive a restart in either theme", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/launch.html");
+  const tap = press(page);
+  const hero = page.getByTestId(/^scene-(day|night)$/);
+  await expect(hero.locator("img")).toHaveAttribute("src", /alpine-lake-/);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  for (const name of ["Alpine Lake", "Forest Valley", "Snowy Peaks"]) {
+    for (const theme of ["Light", "Dark"]) {
+      for (const scene of ["Day", "Night"]) {
+        await tap("Quick settings");
+        await tap(theme);
+        await tap(scene);
+        await tap(name);
+        await tap("Close");
+        const img = hero.locator("img");
+        const key =
+          name.toLowerCase().replace(" ", "-") + "-" + scene.toLowerCase();
+        await expect(img).toHaveAttribute("src", new RegExp(key));
+        await img.evaluate((el: HTMLImageElement) => el.decode());
+        await expect(button(page, "Plan my day")).toBeVisible();
+        await expect(hero.getByTestId("starfish")).toHaveCount(0);
+      }
+    }
+  }
+  await page.reload();
+  await expect(hero.locator("img")).toHaveAttribute("src", /snowy-peaks-night/);
+  await tap("Quick settings");
+  await tap("Lagoon");
+  await tap("Close");
+  await expect(hero.locator("svg").first()).toBeVisible();
+  await page.reload();
+  await tap("Quick settings");
+  await expect(button(page, "Lagoon")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("fresh launches use the Starfish icons, including offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.goto("/launch.html");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    "href",
+    "/starfish-64.png",
+  );
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+    "href",
+    "/apple-touch-icon.png",
+  );
+  const icons = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>(
+      'link[rel="manifest"]',
+    )!;
+    const manifest = await (await fetch(link.href)).json();
+    const files = [
+      "/starfish-64.png",
+      "/apple-touch-icon.png",
+      ...manifest.icons.map((icon: { src: string }) => icon.src),
+    ];
+    return Promise.all(
+      files.map(async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        return [src, img.naturalWidth, img.naturalHeight];
+      }),
+    );
+  });
+  expect(icons).toEqual([
+    ["/starfish-64.png", 64, 64],
+    ["/apple-touch-icon.png", 180, 180],
+    ["/starfish-192.png", 192, 192],
+    ["/starfish-512.png", 512, 512],
+  ]);
+});
+
 test("quick settings persist, including scene independent of device theme", async ({
   page,
 }) => {

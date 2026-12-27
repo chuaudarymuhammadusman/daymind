@@ -14,7 +14,7 @@
       "package": "com.chuaudarymuhammadusman.daymind"
     },
     "web": {
-      "favicon": "./public/icon-192.png",
+      "favicon": "./public/starfish-64.png",
       "bundler": "metro"
     },
     "plugins": [

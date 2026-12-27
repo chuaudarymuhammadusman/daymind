@@ -1,17 +1,5 @@
-import React, {
-  useState,
-  useRef,
-  useEffect,
-  useContext,
-  createContext,
-} from "react";
-import {
-  View,
-  AccessibilityInfo,
-  Animated,
-  Platform,
-  Easing,
-} from "react-native";
+import React, { useState, useEffect, createContext } from "react";
+import { View, AccessibilityInfo, Platform } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
 export const MotionEnabled = createContext(false);
@@ -32,37 +20,6 @@ export function useReducedMotion() {
     return () => sub.remove();
   }, []);
   return reduced;
-}
-export function Progress({ value, color }: { value: number; color: string }) {
-  const animate = useContext(MotionEnabled);
-  const level = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!animate) {
-      level.setValue(value);
-      return;
-    }
-    const anim = Animated.timing(level, {
-      toValue: value,
-      duration: 430,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [value, animate, level]);
-  return (
-    <Animated.View
-      style={{
-        borderRadius: 4,
-        height: 5,
-        width: level.interpolate({
-          inputRange: [0, 1],
-          outputRange: ["0%", "100%"],
-        }),
-        backgroundColor: color,
-      }}
-    />
-  );
 }
 export function FocusDial({
   children,

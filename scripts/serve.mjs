@@ -7,6 +7,7 @@ const types = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
   ".webmanifest": "application/manifest+json",
   ".ttf": "font/ttf",
   ".ico": "image/x-icon",

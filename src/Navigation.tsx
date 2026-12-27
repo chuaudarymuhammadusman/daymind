@@ -1,12 +1,11 @@
 import { ElasticScroll } from "./ElasticScroll";
 import { SelectionTrack } from "./ChoiceBar";
 import { Star, Logo } from "./Star";
-import { type Appearance, resolveScene } from "./appearance";
 import { LinearGradient } from "expo-linear-gradient";
-import { Image } from "react-native";
+import { Wallpaper } from "./Wallpaper";
 import React, { useState } from "react";
 import { Animated, View, useWindowDimensions } from "react-native";
-import { SvgXml } from "react-native-svg";
+
 import {
   Menu,
   ChevronLeft,
@@ -32,7 +31,14 @@ import {
   useLiquidSelection,
 } from "./Aurora";
 import { lifts } from "./palette";
-import { landscapes } from "./landscape";
+import {
+  type Appearance,
+  resolveScene,
+  illustrated,
+  natural,
+  landscapeId,
+  type LandscapeId,
+} from "./appearance";
 import type { Data } from "./domain";
 
 type NavProps = {
@@ -506,7 +512,6 @@ export function Preferences({
     labels: string[],
     active: number,
     pick: (index: number) => void,
-    images = false,
   ) => (
     <View style={{ gap: 8 }}>
       <Label size={13} weight={2} color={p.sub}>
@@ -537,45 +542,17 @@ export function Preferences({
                   borderRadius: 14,
 
                   gap: 6,
-                  paddingVertical: images ? 7 : 4,
+                  paddingVertical: 4,
                 }}
               >
-                {images && (
-                  <View
-                    style={{
-                      width: "88%",
-                      height: 40,
-                      borderRadius: 10,
-                      overflow: "hidden",
-                    }}
-                  >
-                    {i === 3 ? (
-                      <Image
-                        source={require("../assets/alpine.png")}
-                        resizeMode="stretch"
-                        style={{
-                          width: "100%",
-                          height: "200%",
-                          top: night ? "-100%" : 0,
-                        }}
-                      />
-                    ) : (
-                      <SvgXml
-                        xml={landscapes[i][Number(night)]}
-                        width="100%"
-                        height="100%"
-                      />
-                    )}
-                  </View>
-                )}
                 <View style={{ ...row, gap: 4 }}>
-                  {on && !images ? (
+                  {on ? (
                     <Check size={14} strokeWidth={3} color={p.selectedText} />
                   ) : I && !compact ? (
                     <I size={14} color={p.sub} />
                   ) : null}
                   <Label
-                    size={images ? 11 : 13}
+                    size={13}
                     color={on ? p.selectedText : p.sub}
                     weight={on ? 2 : 1}
                   >
@@ -586,6 +563,85 @@ export function Preferences({
             );
           })}
         </SelectionTrack>
+      </View>
+    </View>
+  );
+  const selected = landscapeId(data.landscape);
+  const names = zh
+    ? ["暮色", "湖畔", "夕阳", "山湖", "高山湖泊", "森林山谷", "雪峰"]
+    : [
+        "Dusk",
+        "Lagoon",
+        "Sunset",
+        "Alpine",
+        "Alpine Lake",
+        "Forest Valley",
+        "Snowy Peaks",
+      ];
+  const gallery = (title: string, ids: readonly LandscapeId[]) => (
+    <View style={{ gap: 8 }}>
+      <Label size={13} weight={2} color={p.sub}>
+        {title}
+      </Label>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {ids.map((id) => {
+          const on = id === selected;
+          return (
+            <Tap
+              key={id}
+              label={names[id]}
+              selected={on}
+              action={() => change({ landscape: id })}
+              style={{
+                flex: 1,
+                padding: 3,
+                paddingBottom: 6,
+                borderRadius: 15,
+                borderWidth: 1.5,
+                borderColor: on ? p.accent : p.line,
+                backgroundColor: on ? p.selected : p.recessed,
+                gap: 5,
+                justifyContent: "flex-start",
+              }}
+            >
+              <View
+                style={{
+                  width: "100%",
+                  aspectRatio: 1.85,
+                  borderRadius: 10,
+                  overflow: "hidden",
+                }}
+              >
+                <Wallpaper id={id} night={night} />
+                {on && (
+                  <View
+                    style={{
+                      position: "absolute",
+                      bottom: 3,
+                      right: 3,
+                      width: 19,
+                      height: 19,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 10,
+                      backgroundColor: p.accent,
+                    }}
+                  >
+                    <Check size={13} strokeWidth={3} color={p.on} />
+                  </View>
+                )}
+              </View>
+              <Label
+                size={11}
+                style={{ textAlign: "center" }}
+                weight={on ? 2 : 1}
+                color={on ? p.selectedText : p.sub}
+              >
+                {names[id]}
+              </Label>
+            </Tap>
+          );
+        })}
       </View>
     </View>
   );
@@ -619,15 +675,8 @@ export function Preferences({
             modes.indexOf(data.scene || "auto"),
             (i) => change({ scene: modes[i] }),
           )}
-          {choices(
-            zh ? "首页风景" : "Home style",
-            zh
-              ? ["暮色", "湖畔", "夕阳", "山湖"]
-              : ["Dusk", "Lagoon", "Sunset", "Alpine"],
-            data.landscape ?? 3,
-            (i) => change({ landscape: i }),
-            true,
-          )}
+          {gallery(zh ? "自然风景" : "Natural landscapes", natural)}
+          {gallery(zh ? "插画" : "Illustrations", illustrated)}
         </>
       )}
     </View>

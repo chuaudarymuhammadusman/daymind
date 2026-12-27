@@ -39,7 +39,7 @@ DayMind is a personal productivity app built as a final university application d
 <p align="center">
   <img src="docs/walkthrough.gif" width="31%" alt="Recorded walkthrough showing the dock, a tap on Starfish and the daily plan">
   &nbsp;
-  <img src="docs/home.png" width="31%" alt="Alpine at night with progress and workspace counts">
+  <img src="docs/home.png" width="31%" alt="Alpine Lake at night with progress and workspace counts">
   &nbsp;
   <img src="docs/focus.png" width="31%" alt="Focus session with a live countdown ring">
 </p>
@@ -59,14 +59,14 @@ Imagine it is **10:30**. You missed two one-hour work blocks, and a fixed meetin
 ## Make it yours
 
 <p align="center">
-  <img width="30%" src="docs/day.png" alt="Alpine in daylight">
+  <img width="30%" src="docs/day.png" alt="Alpine Lake in daylight">
   &nbsp;
-  <img width="30%" src="docs/lagoon.png" alt="Lagoon in light mode">
+  <img width="30%" src="docs/forest-valley.png" alt="Forest Valley at night">
   &nbsp;
-  <img width="30%" src="docs/sunset.png" alt="Sunset in dark mode">
+  <img width="30%" src="docs/snowy-peaks.png" alt="Snowy Peaks in daylight">
 </p>
 
-- **Appearance** — Choose light, dark or system mode. Pair it with Alpine, Dusk, Lagoon or Sunset. Choose a day or night scene, or let it follow local time. The Starfish logo, progress bar and tab transitions respect reduced motion.
+- **Appearance** — Open Quick settings to choose Alpine Lake, Forest Valley or Snowy Peaks. All three include offline day and night views. Alpine Lake is the default for new planners. The original Alpine, Dusk, Lagoon and Sunset illustrations remain available. Choose Day, Night or Auto independently of the light or dark theme.
 - **Workspaces** — Filter by Work, Study, Goals or Daily. Fixed commitments in other spaces still protect their time.
 - **Memory** — Set a preferred time directly or let DayMind learn from completed tasks. Inspect the evidence, override a suggestion or clear the pattern.
 

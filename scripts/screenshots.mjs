@@ -46,6 +46,8 @@ try {
   await shot("desktop");
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [name, theme, land] of [
+    ["forest-valley", "Dark", "Forest Valley"],
+    ["snowy-peaks", "Light", "Snowy Peaks"],
     ["lagoon", "Light", "Lagoon"],
     ["sunset", "Dark", "Sunset"],
   ]) {

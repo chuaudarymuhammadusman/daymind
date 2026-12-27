@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { appearanceOf, resolveScene, greetingKey } from "../src/appearance.ts";
-import { colors } from "../src/palette.ts";
+import { colors, heroOverlay } from "../src/palette.ts";
 
 test("legacy home choices survive upgrades and invalid styles recover", () => {
-  for (const landscape of [0, 1, 2, 3])
+  assert.equal(appearanceOf({}).landscape, 4);
+  for (const landscape of [0, 1, 2, 3, 4, 5, 6])
     assert.equal(appearanceOf({ landscape }).landscape, landscape);
-  for (const landscape of [undefined, -1, 4, "2", null])
-    assert.equal(appearanceOf({ landscape }).landscape, 3);
+  for (const landscape of [undefined, -1, 7, 4.5, "2", null])
+    assert.equal(appearanceOf({ landscape }).landscape, 4);
   assert.equal(appearanceOf({ scene: "invalid" }).scene, "auto");
 });
 
@@ -58,6 +59,16 @@ for (const dark of [false, true])
       contrast(p.on, p.accent);
       contrast(p.selectedText, p.selected);
       contrast(p.buttonText, p.button);
+      // At the weakest point under the copy, test the most adverse photo
+      // pixel possible: white in dark mode, black in light mode.
+      const alpha = parseInt(heroOverlay, 16) / 255;
+      const backdrop = p.bg.replace(/[a-f0-9]{2}/gi, (pair) =>
+        Math.round(parseInt(pair, 16) * alpha + (dark ? 255 : 0) * (1 - alpha))
+          .toString(16)
+          .padStart(2, "0"),
+      );
+      contrast(p.heroText, backdrop);
+      contrast(p.heroSub, backdrop);
       p.tiles.forEach((tile, i) => {
         contrast(p.text, tile);
         contrast(p.areas[i], tile);
