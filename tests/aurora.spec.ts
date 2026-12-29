@@ -24,21 +24,28 @@ test("wallpapers switch offline and survive a restart in either theme", async ({
   await context.setOffline(true);
   await page.reload();
   for (const name of ["Alpine Lake", "Forest Valley", "Snowy Peaks"]) {
-    for (const theme of ["Light", "Dark"]) {
-      for (const scene of ["Day", "Night"]) {
-        await tap("Quick settings");
-        await tap(theme);
-        await tap(scene);
-        await tap(name);
-        await tap("Close");
-        const img = hero.locator("img");
-        const key =
-          name.toLowerCase().replace(" ", "-") + "-" + scene.toLowerCase();
-        await expect(img).toHaveAttribute("src", new RegExp(key));
-        await img.evaluate((el: HTMLImageElement) => el.decode());
-        await expect(button(page, "Plan my day")).toBeVisible();
-        await expect(hero.getByTestId("starfish")).toHaveCount(0);
-      }
+    await tap("Quick settings");
+    await tap(name);
+    for (const [theme, scene] of [
+      ["Light", "day"],
+      ["Dark", "night"],
+    ]) {
+      if (theme === "Dark") await tap("Quick settings");
+      await tap(theme);
+      const key = new RegExp(
+        name.toLowerCase().replace(" ", "-") + "-" + scene,
+      );
+      await expect(button(page, name)).toHaveAttribute("aria-pressed", "true");
+      await expect(button(page, name).locator("img")).toHaveAttribute(
+        "src",
+        key,
+      );
+      await tap("Close");
+      const img = hero.locator("img");
+      await expect(img).toHaveAttribute("src", key);
+      await img.evaluate((el: HTMLImageElement) => el.decode());
+      await expect(button(page, "Plan my day")).toBeVisible();
+      await expect(hero.getByTestId("starfish")).toHaveCount(0);
     }
   }
   await page.reload();
@@ -97,35 +104,87 @@ test("fresh launches use the Starfish icons, including offline", async ({
   ]);
 });
 
-test("quick settings persist, including scene independent of device theme", async ({
+test("system appearance follows the device while the clock controls greetings", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date(2026, 11, 24, 9, 15) });
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const tap = press(page);
-  await expect(page.getByTestId("scene-day")).toBeVisible();
   await tap("Quick settings");
-  await tap("Light");
-  await tap("Night");
+  await expect(page.getByText("Scene", { exact: true })).toHaveCount(0);
+  await tap("System");
+  await tap("Forest Valley");
   await tap("Still");
   await tap("简体中文");
   await page.keyboard.press("Escape");
   await expect(button(page, "快捷设置")).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId("scene-night")).toBeVisible();
+  await expect(page.getByTestId("scene-day").locator("img")).toHaveAttribute(
+    "src",
+    /forest-valley-day/,
+  );
   await expect(page.getByTestId("dock").getByTestId("solid")).toBeVisible();
   await tap("快捷设置");
   await tap("English");
-  await tap("Auto");
   await tap("Close");
   await expect(page.getByTestId("scene-day")).toBeVisible();
   await page.clock.fastForward(9 * 60 * 60 * 1000);
-  await expect(page.getByTestId("scene-night")).toBeVisible();
+  await expect(page.getByTestId("scene-day")).toBeVisible();
   await expect(page.getByText("Good evening")).toBeVisible();
   await expect(page.getByText("DayMind").first()).toHaveCSS(
     "color",
     "rgb(23, 35, 57)",
   );
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.getByTestId("scene-night").locator("img")).toHaveAttribute(
+    "src",
+    /forest-valley-night/,
+  );
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.getByTestId("scene-day").locator("img")).toHaveAttribute(
+    "src",
+    /forest-valley-day/,
+  );
+});
+
+test("desktop ignores old scene overrides and keeps the selected wallpaper", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 880 });
+  const saved = { ...fresh(), theme: "light", landscape: 6, scene: "night" };
+  await page.addInitScript((data) => {
+    if (!localStorage.getItem("daymind.v1"))
+      localStorage.setItem("daymind.v1", JSON.stringify(data));
+  }, saved);
+  await page.goto("/");
+  const tap = press(page);
+  await expect(page.getByTestId("scene-day").locator("img")).toHaveAttribute(
+    "src",
+    /snowy-peaks-day/,
+  );
+  await tap("Settings");
+  await expect(page.getByText("Scene", { exact: true })).toHaveCount(0);
+  await expect(button(page, "Snowy Peaks")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await tap("Switch theme");
+  await expect(button(page, "Snowy Peaks").locator("img")).toHaveAttribute(
+    "src",
+    /snowy-peaks-night/,
+  );
+  await tap("Home");
+  await page.reload();
+  await expect(page.getByTestId("scene-night").locator("img")).toHaveAttribute(
+    "src",
+    /snowy-peaks-night/,
+  );
+  const planner = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("daymind.v1")!),
+  );
+  expect(planner.scene).toBeUndefined();
+  expect(planner.tasks).toEqual(saved.tasks);
 });
 
 test("dock follows rapid switches, restores Home scroll and clears the last action", async ({

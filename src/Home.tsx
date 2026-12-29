@@ -1,9 +1,4 @@
-import {
-  type Appearance,
-  landscapeId,
-  resolveScene,
-  greetingKey,
-} from "./appearance";
+import { type Appearance, landscapeId, greetingKey } from "./appearance";
 import { Lens } from "./DockMaterial";
 import { Wallpaper } from "./Wallpaper";
 import { useState } from "react";
@@ -56,16 +51,14 @@ type Props = {
   assistant: () => void;
 };
 function Landscape({
-  minute,
   data,
   agenda,
   plan,
   desktop,
-}: Pick<Props, "minute" | "data" | "agenda" | "plan"> & { desktop: boolean }) {
-  const { p, zh } = useSkin(),
+}: Pick<Props, "data" | "agenda" | "plan"> & { desktop: boolean }) {
+  const { p, zh, dark } = useSkin(),
     { width } = useWindowDimensions(),
     tiny = width < 360;
-  const night = resolveScene(data.scene, minute) === "night";
   const n = agenda.length,
     done = agenda.filter((t) => t.done).length,
     left = n - done;
@@ -101,10 +94,10 @@ function Landscape({
       }}
     >
       <View
-        testID={night ? "scene-night" : "scene-day"}
+        testID={dark ? "scene-night" : "scene-day"}
         style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
       >
-        <Wallpaper id={landscapeId(data.landscape)} night={night} />
+        <Wallpaper id={landscapeId(data.landscape)} />
         <LinearGradient
           style={StyleSheet.absoluteFill}
           start={{ x: 0, y: 0 }}
@@ -479,13 +472,7 @@ export function Home(props: Props) {
       {desktop ? (
         <View style={{ flexDirection: "row", gap: 26 }}>
           <View style={{ flex: 1.43, gap: 17 }}>
-            <Landscape
-              minute={minute}
-              data={data}
-              agenda={agenda}
-              plan={props.plan}
-              desktop
-            />
+            <Landscape data={data} agenda={agenda} plan={props.plan} desktop />
             {schedule}
           </View>
           <View style={{ flex: 1, gap: 23 }}>
@@ -497,7 +484,6 @@ export function Home(props: Props) {
       ) : (
         <>
           <Landscape
-            minute={minute}
             data={data}
             agenda={agenda}
             plan={props.plan}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appearanceOf, resolveScene, greetingKey } from "../src/appearance.ts";
+import { appearanceOf, greetingKey } from "../src/appearance.ts";
 import { colors, heroOverlay } from "../src/palette.ts";
 
 test("legacy home choices survive upgrades and invalid styles recover", () => {
@@ -9,23 +9,25 @@ test("legacy home choices survive upgrades and invalid styles recover", () => {
     assert.equal(appearanceOf({ landscape }).landscape, landscape);
   for (const landscape of [undefined, -1, 7, 4.5, "2", null])
     assert.equal(appearanceOf({ landscape }).landscape, 4);
-  assert.equal(appearanceOf({ scene: "invalid" }).scene, "auto");
+  assert.deepEqual(
+    appearanceOf({ scene: "night", landscape: 6, starStill: true }),
+    {
+      landscape: 6,
+      starStill: true,
+    },
+  );
 });
 
-test("automatic local time boundaries and manual scenery overrides", () => {
-  for (const [time, expected, greeting] of [
-    [359, "night", "morning"],
-    [360, "day", "morning"],
-    [720, "day", "afternoon"],
-    [1079, "day", "afternoon"],
-    [1080, "night", "evening"],
-    [1439, "night", "evening"],
+test("greetings still follow the local clock", () => {
+  for (const [time, greeting] of [
+    [0, "morning"],
+    [719, "morning"],
+    [720, "afternoon"],
+    [1079, "afternoon"],
+    [1080, "evening"],
+    [1439, "evening"],
   ]) {
-    assert.equal(resolveScene("auto", time), expected);
-    assert.equal(resolveScene(undefined, time), expected);
     assert.equal(greetingKey(time), greeting);
-    for (const scene of ["day", "night"])
-      assert.equal(resolveScene(scene, time), scene);
   }
 });
 

@@ -33,7 +33,6 @@ import {
 import { lifts } from "./palette";
 import {
   type Appearance,
-  resolveScene,
   illustrated,
   natural,
   landscapeId,
@@ -48,7 +47,6 @@ type NavProps = {
   go: (n: number) => void;
 };
 type Options = {
-  minute: number;
   data: Data & Appearance;
   change: (v: Partial<Data & Appearance>) => void;
 };
@@ -199,7 +197,7 @@ export function Dock({
     </>
   );
 }
-function ThemeSwitch({ change }: Omit<Options, "minute">) {
+function ThemeSwitch({ change }: Options) {
   const { p, dark, zh } = useSkin(),
     I = dark ? Sun : Moon;
   return (
@@ -502,11 +500,9 @@ export function Sidebar({
 export function Preferences({
   data,
   change,
-  minute,
   compact = false,
 }: { compact?: boolean } & Options) {
   const { p, zh } = useSkin();
-  const night = resolveScene(data.scene, minute) === "night";
   const choices = (
     title: string,
     labels: string[],
@@ -612,7 +608,7 @@ export function Preferences({
                   overflow: "hidden",
                 }}
               >
-                <Wallpaper id={id} night={night} />
+                <Wallpaper id={id} />
                 {on && (
                   <View
                     style={{
@@ -645,7 +641,6 @@ export function Preferences({
       </View>
     </View>
   );
-  const modes = ["auto", "day", "night"] as const;
   const themes = ["light", "dark", "system"] as const;
   return (
     <View style={{ gap: compact ? 10 : 18 }}>
@@ -668,12 +663,6 @@ export function Preferences({
             zh ? ["开启", "静态"] : ["Motion", "Still"],
             data.still ? 1 : 0,
             (i) => change({ still: !!i }),
-          )}
-          {choices(
-            zh ? "山景时段" : "Scene",
-            zh ? ["自动", "白天", "夜晚"] : ["Auto", "Day", "Night"],
-            modes.indexOf(data.scene || "auto"),
-            (i) => change({ scene: modes[i] }),
           )}
           {gallery(zh ? "自然风景" : "Natural landscapes", natural)}
           {gallery(zh ? "插画" : "Illustrations", illustrated)}

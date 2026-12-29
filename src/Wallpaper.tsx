@@ -2,6 +2,7 @@ import { Image, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { type LandscapeId, natural } from "./appearance";
 import { landscapes } from "./landscape";
+import { useSkin } from "./Aurora";
 
 // Static requires let Metro package both times of day for offline launches.
 const photos = {
@@ -19,15 +20,16 @@ const photos = {
   ],
 } satisfies Record<(typeof natural)[number], [number, number]>;
 
-export function Wallpaper({ id, night }: { id: LandscapeId; night: boolean }) {
-  const time = Number(night);
+export function Wallpaper({ id }: { id: LandscapeId }) {
+  const { dark } = useSkin();
+  const time = Number(dark);
   if (id === 3)
     return (
       <Image
         fadeDuration={0}
         source={require("../assets/alpine.png")}
         resizeMode="stretch"
-        style={{ width: "100%", height: "201%", top: night ? "-100.5%" : 0 }}
+        style={{ width: "100%", height: "201%", top: dark ? "-100.5%" : 0 }}
       />
     );
   if (id === 0 || id === 1 || id === 2)

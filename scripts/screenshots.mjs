@@ -18,7 +18,7 @@ try {
   await page.goto(process.argv[2] || "http://127.0.0.1:4179");
   await page.getByText("DayMind").first().waitFor();
   await tap("Quick settings");
-  await tap("Night");
+  await tap("Dark");
   await tap("Close");
   await shot("home");
   await tap("Tasks");
@@ -38,7 +38,6 @@ try {
   await tap("Reset");
   await tap("Home");
   await tap("Quick settings");
-  await tap("Day");
   await tap("Light");
   await tap("Close");
   await shot("day");
@@ -54,7 +53,6 @@ try {
     await tap("Profile");
     await tap("Settings");
     await tap(theme);
-    await tap(theme === "Dark" ? "Night" : "Day");
     await tap(land);
     await tap("Home");
     await shot(name);

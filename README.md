@@ -66,11 +66,11 @@ Imagine it is **10:30**. You missed two one-hour work blocks, and a fixed meetin
   <img width="30%" src="docs/snowy-peaks.png" alt="Snowy Peaks in daylight">
 </p>
 
-- **Appearance** — Open Quick settings to choose Alpine Lake, Forest Valley or Snowy Peaks. All three include offline day and night views. Alpine Lake is the default for new planners. The original Alpine, Dusk, Lagoon and Sunset illustrations remain available. Choose Day, Night or Auto independently of the light or dark theme.
+- **Appearance** — Choose a landscape once in Quick settings. Light shows its daytime view, Dark shows its night view, and System follows your device. Alpine Lake is the default. Forest Valley, Snowy Peaks and the four original illustrations also work offline.
 - **Workspaces** — Filter by Work, Study, Goals or Daily. Fixed commitments in other spaces still protect their time.
 - **Memory** — Set a preferred time directly or let DayMind learn from completed tasks. Inspect the evidence, override a suggestion or clear the pattern.
 
-Tap the star in the dock to open Assistant. Tap the large star to make it turn. For a quiet interface, choose **⋯ → Still**. The same menu switches languages or changes the mountain scene independently of the theme.
+Tap the star in the dock to open Assistant. Tap the large star to make it turn. For a quiet interface, choose **⋯ → Still**. The same menu lets you switch languages and choose a wallpaper.
 
 <details>
 <summary><b>See the desktop workspace</b></summary>

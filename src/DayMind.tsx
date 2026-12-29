@@ -98,6 +98,14 @@ import { Lens } from "./DockMaterial";
 import { ChoiceBar, SelectionTrack } from "./ChoiceBar";
 import { colors, lifts } from "./palette";
 const key = "daymind.v1";
+
+// Older planners stored a separate day/night override for the wallpaper.
+function restorePlanner({
+  scene: _legacyScene,
+  ...planner
+}: Data & Appearance & { scene?: unknown }) {
+  return { ...planner, ...appearanceOf(planner) };
+}
 const row: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 10 };
 const grow = { flex: 1 };
 const wrap: ViewStyle = { ...row, flexWrap: "wrap", gap: 7 };
@@ -252,7 +260,7 @@ function DayMind() {
     });
   }, [tab]);
   const navigation = { tab, go: navigate, icons, labels: titles.map(word) };
-  const prefs = { data: d, change, minute };
+  const prefs = { data: d, change };
   const sidebar = { ...navigation, ...prefs, options: () => open("quick") };
   useEffect(() => {
     AsyncStorage.getItem(key)
@@ -264,7 +272,7 @@ function DayMind() {
             ![parsed.tasks, parsed.notes, parsed.events].every(Array.isArray)
           )
             throw Error();
-          set({ ...parsed, ...appearanceOf(parsed) });
+          set(restorePlanner(parsed));
         }
         loaded(true);
       })
@@ -1789,7 +1797,7 @@ function DayMind() {
                 Array.isArray(data.events) &&
                 Array.isArray(data.notes)
               ) {
-                set({ ...data, ...appearanceOf(data) });
+                set(restorePlanner(data));
                 loaded(true);
               }
             })
