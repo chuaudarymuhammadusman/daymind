@@ -56,7 +56,8 @@ export function Bubble({ radius = 32 }: { radius?: number } = {}) {
 }
 
 export function Lens() {
-  const { dark } = useSkin();
+  const { dark, studio } = useSkin();
+  if (studio.custom || studio.preset) return null;
   return (
     <View
       pointerEvents="none"

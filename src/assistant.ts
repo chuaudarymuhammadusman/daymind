@@ -2,7 +2,7 @@ import type { Data, Task } from "./domain";
 
 export const prompts = (data: Data, today: string) => {
   const zh = data.lang === "zh";
-  const left = data.tasks.some((t) => !t.done && t.day <= today);
+  const left = data.tasks.some((t) => !t.done && t.day === today);
   return zh
     ? [
         left ? "今天有哪些任务？" : "如何添加任务？",
@@ -20,17 +20,17 @@ const help: [RegExp, string, string][] = [
   [
     /\b(export|backup|back up|download|import)\b|导出|备份|导入/,
     "Profile → Settings → Export my data saves a readable JSON snapshot. There’s no import option.",
-    "个人 → 设置 → 导出数据可保存 JSON 快照。目前不支持导入。",
+    "我的 → 设置 → 导出数据可保存 JSON 快照。目前不支持导入。",
   ],
   [
     /\b(theme|wallpaper|appearance|colou?rs?|language|chinese|dark|motion|animation|font)\b|主题|壁纸|颜色|语言|动画|字体/,
     "Open Profile → Settings to switch language, wallpaper, motion and appearance. System follows your device.",
-    "打开个人 → 设置，可更改语言、壁纸、动画和外观。系统模式跟随设备。",
+    "打开我的 → 设置，可更改语言、壁纸、动画和外观。系统模式跟随设备。",
   ],
   [
     /\b(memory|learn\w*|preference\w*)\b|记忆|学习偏好/,
     "Profile → Memory lets you set a preferred time or opt into learning. It takes at least five distinct non-demo completions and 70% agreement to learn a pattern.",
-    "在个人 → 记忆设置偏好或开启学习。至少完成五项不同的非示例任务且有七成一致才会形成偏好。",
+    "在我的 → 记忆设置偏好或开启学习。至少完成五项不同的非示例任务且有七成一致才会形成偏好。",
   ],
   [
     /\b(privacy|private|sync|cloud|offline|data|account|ai|llm|chatgpt|who are you|daymind)\b|隐私|同步|离线|你是谁|人工智能/,
@@ -50,7 +50,7 @@ const help: [RegExp, string, string][] = [
   [
     /\b(focus|timer|pomodoro|concentrate)\b|专注|计时/,
     "Open Focus, choose a duration and optionally a task, then tap Start. Completed sessions appear in History and Insights.",
-    "打开专注，选择时长和可选任务，然后开始。完成后可在历史和洞察中查看。",
+    "打开专注，选择时长和可选任务，然后开始。完成后可在历史和分析中查看。",
   ],
   [
     /\b(calendar|week|month|agenda view)\b|日历|周视图|月视图/,
@@ -118,12 +118,43 @@ export function answer(
     "我可以查看任务和历史或介绍功能。试试问“今天有哪些任务？”或“如何添加任务？”",
   );
   if (!q) return fallback;
-  const match = help.find(([re]) => re.test(q));
+  const match =
+    help.find(([re]) => re.test(q.replace(/\bdaymind\b/g, ""))) ??
+    help.find(([re]) => re.test(q));
   const how =
     /\b(how|where|help|tutorial|can i|do i|explain)\b|如何|怎么|哪里|帮助/.test(
       q,
     );
-  if (match && how) return match[zh ? 2 : 1];
+  if (
+    match &&
+    ((how && !/how long|how many/.test(q)) ||
+      /\b(add|create|delete|edit|fix|rescue|reschedule|plan my day)\b|新增|添加|重新规划/.test(
+        q,
+      ))
+  )
+    return match[zh ? 2 : 1];
+  if (
+    /\b(focus|pomodoro)\b|专注/.test(q) &&
+    /minutes|how long|history|today|多久|分钟|今天/.test(q)
+  ) {
+    const events = d.events.filter(
+      (e) =>
+        e.kind === "focus" &&
+        (!/today|今天/.test(q) ||
+          new Date(e.at).toDateString() ===
+            new Date(today + "T12:00:00").toDateString()),
+    );
+    return (
+      l("Recorded focus sessions", "已记录专注次数") +
+      " · " +
+      events.length +
+      " · " +
+      events.reduce((sum, e) => sum + (e.minutes ?? 0), 0) +
+      l(" min", " 分钟")
+    );
+  }
+  if (/\b(how|what)\b.*\b(are you|can you do)\b|你能做什么/.test(q))
+    return fallback;
   const target = /tomorrow|明天/.test(q)
     ? tomorrow
     : /today|今天/.test(q)
@@ -183,6 +214,17 @@ export function answer(
   const named = d.tasks.filter(
     (t) => name(t).length >= 3 && q.includes(name(t).toLowerCase()),
   );
+  if (
+    !named.length &&
+    !late &&
+    !priority &&
+    !due &&
+    target &&
+    !/task|agenda|today.s plan|what.s on|whats on|what do i have|what.*tomorrow|schedule|what.*do|任务|安排|待办/.test(
+      q,
+    )
+  )
+    return match?.[zh ? 2 : 1] ?? fallback;
   if (
     named.length ||
     late ||

@@ -70,7 +70,164 @@ const pearl = {
   buttonText: "#FFFFFF",
   navText: "#3F4B62",
 };
-export const colors = (dark: boolean) => (dark ? midnight : pearl);
+export type ColorKey = "button" | "bg" | "card" | "accent" | "text";
+export type Widget = "plan" | "calendar" | "focus" | "progress" | "insights";
+export type Studio = {
+  preset?: "aurora" | "minimal" | "midnight";
+  custom?: Partial<Record<ColorKey, string>>;
+  font?: "Manrope" | "System" | "Serif";
+  scale?: number;
+  bold?: boolean;
+  radius?: number;
+  spacing?: number;
+  opaque?: boolean;
+  icons?: "glass" | "outline" | "solid";
+  hidden?: Widget[];
+  drift?: boolean;
+};
+export const hex = (value?: string): value is string =>
+  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+const bytes = (s: string) =>
+  [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+function mix(a: string, b: string, f: number) {
+  const goal = bytes(b);
+  return (
+    "#" +
+    bytes(a)
+      .map((c, i) =>
+        Math.round(c + (goal[i] - c) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+function luminance(s: string) {
+  const [r, g, b] = bytes(s).map((n) =>
+    n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string) {
+  const x = luminance(a),
+    y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+// Keep surfaces in the current mode, then retain as much of each chosen hue as contrast permits.
+function adapt(value: string, goal: string, ok: (s: string) => boolean) {
+  if (ok(value)) return value;
+  for (let i = 1; i <= 20; i++) {
+    const adjusted = mix(value, goal, i / 20);
+    if (ok(adjusted)) return adjusted;
+  }
+  return goal;
+}
+const foreground = (background: string) =>
+  contrast(background, "#ffffff") >= 4.5 ? "#FFFFFF" : "#000000";
+export function colors(dark: boolean, studio?: Studio): Palette {
+  const base = dark ? midnight : pearl;
+  if (!studio?.custom && !studio?.preset) return base;
+  const minimal = studio.preset === "minimal",
+    deep = studio.preset === "midnight";
+  const chosen = (k: ColorKey, fallback: string) => {
+    const v = studio.custom?.[k];
+    return hex(v) ? v : fallback;
+  };
+  const white = "#ffffff",
+    black = "#000000",
+    paper = dark ? black : white,
+    ink = dark ? white : black;
+  const surface = (v: string) =>
+    adapt(v, paper, (s) =>
+      dark ? luminance(s) <= 0.055 : luminance(s) >= 0.75,
+    );
+  const bg = surface(
+    chosen(
+      "bg",
+      deep
+        ? dark
+          ? "#05091A"
+          : "#E7ECFC"
+        : minimal
+          ? dark
+            ? "#141414"
+            : "#FAFAFA"
+          : base.bg,
+    ),
+  );
+  const card = surface(
+    chosen(
+      "card",
+      deep
+        ? dark
+          ? "#111735"
+          : "#F6F7FF"
+        : minimal
+          ? dark
+            ? "#202020"
+            : white
+          : base.card,
+    ),
+  );
+  const raised = mix(card, bg, 0.2),
+    recessed = mix(card, bg, 0.62);
+  const accentSeed = chosen(
+    "accent",
+    deep ? "#809AFF" : minimal ? (dark ? "#D9D9D9" : "#343434") : base.accent,
+  );
+  const selected = mix(card, accentSeed, 0.1);
+  const tiles = base.areas.map((c) => mix(card, c, 0.09));
+  const surfaces = [bg, card, raised, recessed, selected, ...tiles];
+  const readable = (v: string) =>
+    adapt(v, ink, (c) => surfaces.every((s) => contrast(s, c) >= 4.6));
+  const accent = readable(accentSeed),
+    button = chosen(
+      "button",
+      deep ? "#3945AD" : minimal ? (dark ? "#E8E8E8" : "#242424") : base.button,
+    );
+  const hero = (v: string) =>
+    adapt(
+      v,
+      ink,
+      (c) =>
+        contrast(c, mix(bg, ink, 1 - parseInt(heroOverlay, 16) / 255)) >= 4.6,
+    );
+  const text = readable(chosen("text", base.text)),
+    sub = readable(base.sub);
+  return {
+    ...base,
+    bg,
+    card,
+    raised,
+    recessed,
+    elevated: card,
+    selected,
+    accent,
+    button,
+    buttonText: foreground(button),
+    on: foreground(accent),
+    text,
+    sub,
+    muted: sub,
+    navText: sub,
+    focus: accent,
+    bar: accent,
+    selectedText: accent,
+    heroText: hero(text),
+    heroSub: hero(base.heroSub),
+    mint: readable(base.mint),
+    warn: readable(base.warn),
+    info: readable(base.info),
+    amber: readable(base.amber),
+    areas: base.areas.map(readable),
+    tiles,
+    sheen: raised,
+    glass: card + "ED",
+    line: mix(card, ink, 0.2),
+    ...(minimal ? { shadow: "#00000000", floatShadow: "#00000012" } : {}),
+  };
+}
+
 export type Palette = typeof pearl;
 export const lifts = (p: Palette) => ({
   tile: `0 3px 5px ${p.shadow},0 1px 1px ${p.shadow}`,

@@ -66,7 +66,7 @@ function TabIcon({
   still?: boolean;
 }) {
   const lift = useSlide(on ? -2 : 0),
-    { p } = useSkin();
+    { p, studio } = useSkin();
   return (
     <Animated.View
       style={{
@@ -82,7 +82,14 @@ function TabIcon({
       ) : (
         <Icon
           size={on ? 25 : 22}
-          strokeWidth={on ? 2.25 : 1.9}
+          fill={
+            studio.icons === "solid"
+              ? on
+                ? p.selectedText
+                : p.navText
+              : "none"
+          }
+          strokeWidth={studio.icons === "outline" ? 1.6 : on ? 2.25 : 1.9}
           color={on ? p.selectedText : p.navText}
         />
       )}
@@ -459,7 +466,12 @@ export function Sidebar({
                 {i === 3 ? (
                   <Logo size={24} />
                 ) : (
-                  <I color={c} size={20} strokeWidth={tab === i ? 2.4 : 1.8} />
+                  <I
+                    fill={data.studio?.icons === "solid" ? c : "none"}
+                    color={c}
+                    size={20}
+                    strokeWidth={tab === i ? 2.4 : 1.8}
+                  />
                 )}
                 <Label
                   weight={tab === i ? 2 : 1}

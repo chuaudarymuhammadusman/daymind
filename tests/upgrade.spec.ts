@@ -83,3 +83,77 @@ test("empty planner, appointments, draft edits, approval and undo", async ({
   await press("Close");
   expect((await read()).tasks[0].start).toBe(760);
 });
+test("small screen theme persistence, accessible picker, widgets, reset and local export", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 710 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/launch.html");
+  const press = tap(page);
+  await press("Skip");
+  await press("Profile");
+  await press("Theme Studio");
+  await press("Minimal");
+  await press("Rose");
+  await press("Background");
+  await page.getByLabel("Background HEX").fill("#9f172a");
+  await press("116%");
+  await press("Solid");
+  await press("Daily plan");
+  await press("Slow drift");
+  await press("Close");
+  await page.reload();
+  await expect(page.getByTestId("scene-night")).toBeVisible();
+  await expect(page.getByText("Today’s plan")).toHaveCount(0);
+  await expect(page.getByTestId("wallpaper-drift")).toHaveCount(0);
+  await press("Profile");
+  await press("Settings");
+  const download = page.waitForEvent("download");
+  await press("Export my data");
+  const file = await download;
+  const { readFileSync } = await import("node:fs");
+  const saved = JSON.parse(readFileSync(await file.path(), "utf8"));
+  expect(saved.studio.custom.bg).toBe("#9f172a");
+  expect(saved.studio.scale).toBe(1.16);
+  expect(saved.memory).toBe(false);
+  await press("Theme Studio");
+  await press("Reset appearance");
+  await press("Close");
+  await press("Home");
+  await expect(page.getByText("Today’s plan")).toBeVisible();
+  await expect(page.getByTestId("scene-night").locator("img")).toHaveAttribute(
+    "src",
+    /alpine-lake-night/,
+  );
+});
+test("keyboard access, desktop drift, Chinese guide and plan settings", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1220, height: 800 });
+  await page.goto("/launch.html");
+  const press = tap(page);
+  await press("Skip");
+  await press("Profile");
+  await press("Theme Studio");
+  const midnight = page.getByRole("button", { name: "Midnight", exact: true });
+  await midnight.focus();
+  await page.keyboard.press("Enter");
+  await expect(midnight).toHaveAttribute("aria-pressed", "true");
+  await press("Slow drift");
+  await page.keyboard.press("Escape");
+  await press("Home");
+  await expect(page.getByTestId("wallpaper-drift")).toBeVisible();
+  await press("Preferences");
+  await press("简体中文");
+  await press("关闭");
+  await press("助手");
+  await press("今天有哪些任务？");
+  await expect(page.getByTestId("answer")).toContainText("团队会议");
+  await press("规划今天");
+  await press("作息设置");
+  await page.getByLabel("晚餐", { exact: true }).fill("24:60");
+  await expect(page.getByText(/请检查时间和时长/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "确认计划", exact: true }),
+  ).toHaveCount(0);
+});

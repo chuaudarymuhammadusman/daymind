@@ -54,7 +54,7 @@ Imagine it is **10:30**. You missed two one-hour work blocks, and a fixed meetin
 
 ![The original 9 and 10 am tasks move to noon and 1 pm. The fixed meeting stays at 11 am.](docs/rescue.svg)
 
-**Rescue my day** keeps the meeting fixed, moves the high-priority report to noon and schedules design work at 13:00. You decide whether to apply the changes. This example runs through the [same scheduling function](src/domain.ts) as the app. [Recreate the chart](scripts/graphics.mjs) with `node scripts/graphics.mjs`.
+With meals disabled and breaks at zero in **Day settings**, **Rescue my day** keeps the meeting fixed, moves the high-priority report to noon and schedules design work at 13:00. You decide whether to apply the changes. This example runs through the [same scheduling function](src/domain.ts) as the app. [Recreate the chart](scripts/graphics.mjs) with `node scripts/graphics.mjs`.
 
 ## Make it yours
 
@@ -70,6 +70,8 @@ Imagine it is **10:30**. You missed two one-hour work blocks, and a fixed meetin
 - **Workspaces** — Filter by Work, Study, Goals or Daily. Fixed commitments in other spaces still protect their time.
 - **Memory** — Set a preferred time directly or let DayMind learn from completed tasks. Inspect the evidence, override a suggestion or clear the pattern.
 
+**Profile → Theme Studio** offers Aurora Glass, Minimal and Midnight. Choose an accent or adjust primary, background, card, accent and text colors individually. The web picker, swatches and hex fields show the selected color. The app adjusts displayed shades for readability in each mode. Customize typography, corners, spacing, navigation glass, icons, Home widgets and optional slow wallpaper motion. Device motion preferences take priority.
+
 Tap the star in the dock to open Assistant. Tap the large star to make it turn. For a quiet interface, choose **⋯ → Still**. The same menu lets you switch languages and choose a wallpaper.
 
 <details>
@@ -81,10 +83,16 @@ On a wide screen the sidebar keeps the planner, tools and preferences in reach. 
 
 </details>
 
+## Ask about your day
+
+Enter a name on Home or skip it. You can change or clear it in Profile. The name and appearance stay on this device when you switch between the demo and a clean planner.
+
+Ask DayMind “What’s on today?”, “What have I finished?” or “How do reminders work?” The local guide uses rules and the current planner, including any sample tasks. It reads across all workspaces. Use **Brain dump** separately to create tasks. Questions are never sent to a model.
+
 ## Try the full flow in three minutes
 
 1. Open **Assistant** and enter `Review notes 20 min, prepare slides tomorrow 1h!` or `今天复习20分钟，明天准备幻灯片1小时！`. Compare the drafts with your text and save.
-2. Open **Home → Plan my day**. Check the preview and apply it. After 22:00, unscheduled tasks stay visible in the list.
+2. Open **Home → Plan my day**. Open **Day settings** to set waking hours, lunch, dinner and breaks. Clear a meal time to skip it. Review each task, adjust the order or remove a time slot, then choose **Apply schedule**. **Calendar → Undo schedule** restores the prior times, settings and reminders until the next task or note change or reload.
 3. Mark a task complete. Open **Menu → Focus** and try the one-minute timer. Look for the session in **History** and **Insights**.
 4. Switch the language and theme in **Profile → Settings** and reload the page.
 5. To remove the examples, use **Profile → Start with a clean planner → Start empty**. Export anything you want to keep before resetting.
@@ -110,7 +118,7 @@ flowchart LR
 <details>
 <summary><b>How suggestions and memory work</b></summary>
 
-The local parser handles simple time phrases, explicit dates and priorities. It does not offer open-ended chat. The planner tries five-minute boundaries between 08:00 and 22:00, checking every workspace for conflicts. Smart Gap compares free minutes with task lengths. Low energy mode limits suggestions to 25 minutes.
+The local parser handles simple time phrases, explicit dates and priorities. It does not offer open-ended chat. The planner checks every workspace and tries five-minute boundaries within one local day. Defaults are 08:00–22:00 with five minutes between tasks and 45-minute meals at 12:30 and 19:00. Fixed commitments remain in place. Tasks that cannot fit stay on the list. Smart Gap compares free minutes with task lengths. Low energy mode limits suggestions to 25 minutes.
 
 Learning is off by default. When enabled, DayMind considers up to 20 distinct recent task completions, excluding sample tasks. At least five observations and 70% agreement are needed to infer a preference before or after 14:00. Explicit choices win. Clearing learning excludes prior completions from future inference.
 
@@ -119,7 +127,7 @@ Learning is off by default. When enabled, DayMind considers up to 20 distinct re
 <details>
 <summary><b>Privacy, offline use and limits</b></summary>
 
-AsyncStorage holds local data. There are no accounts, external model calls or cross-device sync. Times use the device clock. Reminders work while the app is open. History keeps the latest 1,000 actions. JSON export creates a readable snapshot. There is no import feature in this version.
+AsyncStorage holds local data. There are no accounts, external model calls or cross-device sync. Times use the device clock. Reminders work while the app is open. Start reminders follow their task until edited or snoozed. Background notifications are unavailable. History keeps the latest 1,000 actions. JSON export creates a readable snapshot. There is no import feature in this version.
 
 The web build caches the app after an online load. Browser and native storage are separate. Clearing site data removes the planner. See [release limitations](docs/SETUP.md#limitations).
 
@@ -146,7 +154,7 @@ Visit [127.0.0.1:4179](http://127.0.0.1:4179). For native development, run `npm 
 | [Guest flows](tests/app.spec.ts) and [interface](tests/aurora.spec.ts) | `npm run e2e` | Offline restart, stale cache recovery, movement, language and focus |
 | [Native exports](.github/workflows/check.yml) | [Build commands](docs/SETUP.md#5-reproduce-the-checks) | iOS and Android JavaScript bundles |
 
-The browser tests use Chrome. Native exports still require physical-device testing before a store release.
+The browser tests use Chrome by default. Set `DAYMIND_BROWSER` to an installed Chromium executable for the same tests in another environment. Native exports still require physical-device testing before a store release.
 
 ---
 

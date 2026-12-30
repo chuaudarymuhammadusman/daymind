@@ -77,3 +77,57 @@ for (const dark of [false, true])
       });
     },
   );
+test("custom colors maintain readable text in every mode", () => {
+  for (const dark of [false, true])
+    for (const preset of ["minimal", "midnight", "aurora"])
+      for (const value of [
+        "#FFFFFF",
+        "#000000",
+        "#7f7f7f",
+        "#eacd65",
+        "#E83466",
+        "#09FF01",
+        "invalid",
+      ]) {
+        const p = colors(dark, {
+          preset,
+          custom: {
+            text: value,
+            accent: value,
+            bg: value,
+            card: value,
+            button: value,
+          },
+        });
+        for (const bg of [
+          p.bg,
+          p.card,
+          p.recessed,
+          p.raised,
+          p.selected,
+          ...p.tiles,
+        ]) {
+          for (const fg of [
+            p.text,
+            p.sub,
+            p.accent,
+            p.mint,
+            p.warn,
+            p.navText,
+            ...p.areas,
+          ])
+            contrast(fg, bg);
+        }
+        contrast(p.buttonText, p.button);
+        contrast(p.on, p.accent);
+        const alpha = parseInt(heroOverlay, 16) / 255;
+        contrast(
+          p.heroText,
+          p.bg.replace(/[a-f0-9]{2}/gi, (x) =>
+            Math.round(parseInt(x, 16) * alpha + (dark ? 255 : 0) * (1 - alpha))
+              .toString(16)
+              .padStart(2, "0"),
+          ),
+        );
+      }
+});

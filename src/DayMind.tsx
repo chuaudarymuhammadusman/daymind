@@ -84,6 +84,7 @@ import {
   overlaps,
   byTime,
   record,
+  syncReminders,
   type approve,
   dump,
   learned,
@@ -91,7 +92,8 @@ import {
 } from "./domain";
 import { PlanReview } from "./PlanReview";
 import { Home } from "./Home";
-import { Arrival, skin, Glass, Surface, Tap } from "./Aurora";
+import { ThemeStudio } from "./ThemeStudio";
+import { typography, Arrival, skin, Glass, Surface, Tap } from "./Aurora";
 import { Dock, Header, Preferences, Sidebar } from "./Navigation";
 import { Timeline } from "./Timeline";
 import { Welcome, NameField } from "./Welcome";
@@ -210,7 +212,7 @@ function DayMind() {
     motion = !reduce && !d.still;
   const scheme = useColorScheme(),
     dark = d.theme === "system" ? scheme === "dark" : d.theme === "dark",
-    p = colors(dark);
+    p = React.useMemo(() => colors(dark, d.studio), [dark, d.studio]);
   const { width, height } = useWindowDimensions(),
     wide = width >= 740,
     small = width < 380,
@@ -372,6 +374,7 @@ function DayMind() {
   }
   function toggle(t: Task) {
     act(t, t.done ? "reopen" : "complete", {
+      notes: syncReminders(d.notes, { ...t, done: !t.done }),
       tasks: d.tasks.map((x) => (x.id === t.id ? { ...t, done: !t.done } : x)),
     });
   }
@@ -439,6 +442,7 @@ function DayMind() {
       return open("confirmMove");
     act(t, exists ? "edit" : "add", {
       tasks: [...d.tasks.filter((x) => x.id !== t.id), t],
+      notes: syncReminders(d.notes, t),
     });
     if (area >= 0) filter(t.area);
     select(t.day);
@@ -497,6 +501,7 @@ function DayMind() {
     set({
       ...fresh(demo),
       profileName: d.profileName,
+      studio: d.studio,
       ...appearanceOf(d),
       still: d.still,
       lang: d.lang,
@@ -516,19 +521,15 @@ function DayMind() {
     navigate(0);
   }
   const textStyle = (size = 15, color = p.text, bold = 0) => ({
-    fontFamily: fonts
-      ? ["Manrope_500Medium", "Manrope_700Bold", "Manrope_800ExtraBold"][bold]
-      : undefined,
-    fontSize: size,
+    ...typography(fonts, d.studio, size, bold),
     color,
-    lineHeight: Math.ceil(size * 1.39),
     letterSpacing: size >= 23 ? -0.8 : 0,
   });
   const txt = (s: React.ReactNode, size = 15, c = p.text, b = 0) => (
     <Text style={textStyle(size, c, b)}>{s}</Text>
   );
   const sub = (s: React.ReactNode) => txt(s, 13, p.sub);
-  const card: ViewStyle = { padding: 16, gap: 12 };
+  const card: ViewStyle = { padding: d.studio?.spacing ?? 16, gap: 12 };
   const touch = (
     label: string,
     fn: () => void,
@@ -738,6 +739,10 @@ function DayMind() {
             beginFocus(t);
           }}
           dismiss={(t) => act(t, "dismiss")}
+          calendar={() => {
+            select(today);
+            navigate(2);
+          }}
           assistant={() => navigate(3)}
         />
       </>
@@ -1406,6 +1411,9 @@ function DayMind() {
     return (
       <>
         <Surface style={card}>
+          {link(Settings2, l("Theme Studio", "主题工作室"), () =>
+            open("studio"),
+          )}
           <Preferences {...prefs} />
           {reduce &&
             sub(
@@ -1453,6 +1461,9 @@ function DayMind() {
           />
         </Surface>
         <Surface style={card}>
+          {link(Settings2, l("Theme Studio", "主题工作室"), () =>
+            open("studio"),
+          )}
           {[11, 9, 10, 8, 12].map((n) =>
             link(icons[n], word(titles[n]), () => navigate(n)),
           )}
@@ -1636,9 +1647,11 @@ function DayMind() {
             () => {
               act(edit, "delete", {
                 tasks: d.tasks.filter((t) => t.id !== edit.id),
-                notes: d.notes.map((n) =>
-                  n.link === edit.id ? { ...n, link: undefined } : n,
-                ),
+                notes: d.notes
+                  .filter((n) => !n.planned || n.link !== edit.id)
+                  .map((n) =>
+                    n.link === edit.id ? { ...n, link: undefined } : n,
+                  ),
               });
               close();
             },
@@ -1646,6 +1659,7 @@ function DayMind() {
           )}
         </>
       );
+    if (sheet === "studio") return <ThemeStudio {...prefs} />;
     if (sheet === "quick")
       return (
         <>
@@ -1819,6 +1833,7 @@ function DayMind() {
   const labels: Record<string, string> = {
     task: exists ? l("Edit task", "编辑任务") : l("New task", "新增任务"),
     menu: "DayMind",
+    studio: l("Theme Studio", "主题工作室"),
     quick: l("Quick settings", "快捷设置"),
     plan: l("Plan my day", "规划今天"),
     rescue: l("Rescue my day", "重新规划"),
@@ -1876,7 +1891,7 @@ function DayMind() {
     );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }}>
-      <skin.Provider value={{ dark, zh, p, fonts }}>
+      <skin.Provider value={{ dark, zh, p, fonts, studio: d.studio ?? {} }}>
         <MotionEnabled.Provider value={motion}>
           <StatusBar style={dark ? "light" : "dark"} />
           <View
@@ -1981,7 +1996,8 @@ function DayMind() {
                         : 16,
                     paddingTop: wide ? 11 : 6,
                     paddingBottom: wide ? 45 : 128,
-                    gap: tab === 0 ? (wide ? 22 : 16) : 15,
+                    gap:
+                      d.studio?.spacing ?? (tab === 0 ? (wide ? 22 : 16) : 15),
                   }}
                 >
                   {[

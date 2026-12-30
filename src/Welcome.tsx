@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Animated, Platform, View, TextInput } from "react-native";
 import { Label, Tap, row, useSkin } from "./Aurora";
 import { MotionEnabled } from "./Motion";

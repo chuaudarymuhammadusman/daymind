@@ -23,7 +23,7 @@ import {
 } from "expo-glass-effect";
 import { LinearGradient } from "expo-linear-gradient";
 import { MotionEnabled } from "./Motion";
-import { colors, lifts } from "./palette";
+import { colors, lifts, type Studio } from "./palette";
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 export const fill = { flex: 1 };
 export const skin = React.createContext({
@@ -31,9 +31,40 @@ export const skin = React.createContext({
   p: colors(true),
   zh: false,
   fonts: true,
+  studio: {} as Studio,
 });
 export const useSkin = () => useContext(skin);
 const native = Platform.OS !== "web";
+export function typography(
+  fonts: boolean,
+  studio: Studio = {},
+  size: number,
+  weight: number,
+): TextStyle {
+  const level = Math.min(2, weight + (studio.bold ? 1 : 0));
+  const family =
+    studio.font === "Serif"
+      ? Platform.OS === "ios"
+        ? "Georgia"
+        : "serif"
+      : undefined;
+  const manrope = fonts && (!studio.font || studio.font === "Manrope");
+  const fontSize = Math.round(size * (studio.scale ?? 1));
+  return {
+    fontSize,
+    lineHeight: Math.ceil(fontSize * 1.36),
+    fontFamily: manrope
+      ? ["Manrope_500Medium", "Manrope_700Bold", "Manrope_800ExtraBold"][level]
+      : family,
+    fontWeight: manrope
+      ? undefined
+      : level === 2
+        ? "800"
+        : level === 1
+          ? "700"
+          : "500",
+  };
+}
 export function Label({
   children,
   size = 14,
@@ -49,19 +80,13 @@ export function Label({
   style?: TextStyle;
   lines?: number;
 }) {
-  const { p, fonts } = useSkin();
+  const { p, fonts, studio } = useSkin();
   return (
     <Text
       numberOfLines={lines}
       style={{
-        fontSize: size,
-        lineHeight: Math.ceil(size * 1.32),
+        ...typography(fonts, studio, size, weight),
         letterSpacing: size >= 22 ? -0.7 : -0.12,
-        fontFamily: fonts
-          ? ["Manrope_500Medium", "Manrope_700Bold", "Manrope_800ExtraBold"][
-              weight
-            ]
-          : undefined,
         color: color || p.text,
         ...style,
       }}
@@ -271,11 +296,12 @@ export function Surface({
   style?: ViewStyle;
   children: React.ReactNode;
 }) {
-  const { p } = useSkin();
+  const { p, studio } = useSkin();
+  const radius = studio.radius ?? 22;
   return (
     <View
       style={{
-        borderRadius: 22,
+        borderRadius: radius,
         borderWidth: 1,
         borderColor: p.line,
         borderTopColor: p.sheen,
@@ -287,7 +313,7 @@ export function Surface({
       <LinearGradient
         pointerEvents="none"
         colors={[p.card, p.raised]}
-        style={[StyleSheet.absoluteFill, { borderRadius: 21 }]}
+        style={[StyleSheet.absoluteFill, { borderRadius: radius - 1 }]}
       />
       {children}
     </View>
@@ -334,8 +360,8 @@ export function Glass({
   radius?: number;
   dock?: boolean;
 }) {
-  const { dark, p } = useSkin();
-  const allow = useTransparent();
+  const { dark, p, studio } = useSkin();
+  const allow = useTransparent() && !studio.opaque;
   const shape = { ...StyleSheet.absoluteFill, borderRadius: radius };
   const blur =
     allow && Platform.OS === "web"
@@ -362,7 +388,7 @@ export function Glass({
           ...shape,
           backgroundColor: !allow
             ? p.card
-            : dock
+            : dock && !studio.custom && !studio.preset
               ? dark
                 ? "#172135B8"
                 : "#FFFFFFAB"

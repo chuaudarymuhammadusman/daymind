@@ -156,3 +156,30 @@ test("ordered and removed tasks, explicit approval and start reminders", () => {
     0,
   );
 });
+import { syncReminders } from "../src/domain.ts";
+test("task changes follow planned reminders without touching manually edited ones", () => {
+  const t = { ...task("Revised", day), start: 615 };
+  const manual = {
+    id: "a",
+    title: "Independent",
+    area: 0,
+    link: t.id,
+    alarm: 12345,
+  };
+  const notes = [manual, { ...manual, id: "b", planned: true }];
+  const revised = syncReminders(notes, t);
+  assert.equal(revised[0], manual);
+  assert.equal(revised[1].title, "Revised");
+  assert.equal(new Date(revised[1].alarm).getHours(), 10);
+  assert.deepEqual(syncReminders(notes, { ...t, done: true }), [manual]);
+  assert.deepEqual(syncReminders(notes, { ...t, start: null }), [manual]);
+});
+test("guide separates requests for help from questions about records", () => {
+  const d = fresh(false),
+    ask = (q) => answer(q, d, day, shift(day, 1), (t) => t.title, String);
+  d.events.push({ kind: "focus", at: Date.now(), text: "Study", minutes: 20 });
+  assert.match(ask("how long did I focus?"), /20 min/);
+  assert.match(ask("how do I add tasks in DayMind?"), /Add task/);
+  assert.match(ask("weather today"), /I can check/);
+  assert.match(ask("fix my day"), /Rescue/);
+});

@@ -361,7 +361,20 @@ export function PlanReview({
               data.notes.filter((n) => n.planned && n.link).map((n) => n.link!),
             );
           })}
+          {result?.conflicts.some(
+            (t) => !t.done && t.start! + t.minutes > minute,
+          ) && (
+            <Label color={p.warn}>
+              {l(
+                "Resolve meal conflicts in Day settings before applying.",
+                "请先在作息设置中解决用餐冲突。",
+              )}
+            </Label>
+          )}
           {result &&
+            !result.conflicts.some(
+              (t) => !t.done && t.start! + t.minutes > minute,
+            ) &&
             result.changes.length > 0 &&
             button(l("Apply schedule", "确认计划"), () =>
               apply(approve(data, result.changes, routine, remind)),

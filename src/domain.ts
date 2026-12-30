@@ -246,6 +246,7 @@ export function plan(
   const blocks = tasks.filter(
     (t) => !ids.has(t.id) && t.day === day && t.start !== null,
   );
+  blocks.sort(byTime);
   const occupied = blocks.map((t) => ({
     start: t.start! - r.gap,
     end: t.start! + t.minutes + r.gap,
@@ -289,6 +290,21 @@ export function plan(
     }
   }
   return { changes: changes.sort(byTime), left, conflicts, blocks };
+}
+// Only auto-created reminders follow a task. Editing or snoozing one detaches it.
+export function syncReminders(notes: Memo[], t: Task) {
+  return notes.flatMap((n) => {
+    if (!n.planned || n.link !== t.id) return [n];
+    if (t.done || t.start === null) return [];
+    return [
+      {
+        ...n,
+        title: t.title,
+        area: t.area,
+        alarm: new Date(t.day + "T" + clock(t.start) + ":00").getTime(),
+      },
+    ];
+  });
 }
 export function approve(
   d: Data,

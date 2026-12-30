@@ -1,11 +1,23 @@
 import { type Appearance, landscapeId, greetingKey } from "./appearance";
 import { Lens } from "./DockMaterial";
 import { Wallpaper } from "./Wallpaper";
-import { useState } from "react";
-import { View, StyleSheet, useWindowDimensions } from "react-native";
+import { useState, useEffect, useRef, useContext } from "react";
+import { MotionEnabled } from "./Motion";
+import {
+  Animated,
+  Platform,
+  View,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
 import { SvgXml } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import {
+  Briefcase,
+  GraduationCap,
+  Target,
+  Heart,
+  CalendarDays,
   Check,
   Sparkles,
   ChevronRight,
@@ -49,7 +61,46 @@ type Props = {
   focus: (t?: Task) => void;
   dismiss: (t: Task) => void;
   assistant: () => void;
+  calendar: () => void;
 };
+function Scene({ data }: { data: Props["data"] }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const motion = useContext(MotionEnabled) && data.studio?.drift;
+  useEffect(() => {
+    if (!motion) return;
+    const move = (toValue: number) =>
+      Animated.timing(v, {
+        toValue,
+        duration: 18000,
+        useNativeDriver: Platform.OS !== "web",
+        isInteraction: false,
+      });
+    const animation = Animated.loop(Animated.sequence([move(1), move(0)]));
+    animation.start();
+    return () => animation.stop();
+  }, [motion, v]);
+  const photo = <Wallpaper id={landscapeId(data.landscape)} />;
+  if (!motion) return photo;
+  return (
+    <Animated.View
+      testID="wallpaper-drift"
+      style={{
+        ...StyleSheet.absoluteFill,
+        transform: [
+          { scale: 1.06 },
+          {
+            translateX: v.interpolate({
+              inputRange: [0, 1],
+              outputRange: [-6, 6],
+            }),
+          },
+        ],
+      }}
+    >
+      {photo}
+    </Animated.View>
+  );
+}
 function Landscape({
   data,
   agenda,
@@ -97,7 +148,7 @@ function Landscape({
         testID={dark ? "scene-night" : "scene-day"}
         style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}
       >
-        <Wallpaper id={landscapeId(data.landscape)} />
+        <Scene data={data} />
         <LinearGradient
           style={StyleSheet.absoluteFill}
           start={{ x: 0, y: 0 }}
@@ -130,27 +181,33 @@ function Landscape({
         >
           {title}
         </Label>
-        <Label size={desktop ? 15 : 13} color={p.heroSub}>
-          {zh ? done + " / " + n + " 已完成" : done + " of " + n + " completed"}
-        </Label>
-        <View
-          style={{
-            width: desktop ? 204 : tiny ? 121 : 152,
-            backgroundColor: p.track,
-            borderRadius: 6,
-            marginTop: 5,
-            marginBottom: 9,
-          }}
-        >
-          <View
-            style={{
-              height: 5,
-              borderRadius: 6,
-              backgroundColor: p.bar,
-              width: `${n ? (100 * done) / n : 0}%`,
-            }}
-          />
-        </View>
+        {!data.studio?.hidden?.includes("progress") && (
+          <>
+            <Label size={desktop ? 15 : 13} color={p.heroSub}>
+              {zh
+                ? done + " / " + n + " 已完成"
+                : done + " of " + n + " completed"}
+            </Label>
+            <View
+              style={{
+                width: desktop ? 204 : tiny ? 121 : 152,
+                backgroundColor: p.track,
+                borderRadius: 6,
+                marginTop: 5,
+                marginBottom: 9,
+              }}
+            >
+              <View
+                style={{
+                  height: 5,
+                  borderRadius: 6,
+                  backgroundColor: p.bar,
+                  width: `${n ? (100 * done) / n : 0}%`,
+                }}
+              />
+            </View>
+          </>
+        )}
         <Tap
           label={cta}
           action={plan}
@@ -182,6 +239,7 @@ export function Home(props: Props) {
     wide = width >= 740,
     small = width < 360;
   const { agenda, area, filter, workspaces, data, gap, minute } = props;
+  const hidden = data.studio?.hidden ?? [];
   const [why, explain] = useState(false),
     candidate = gap.t;
   const greeting =
@@ -216,6 +274,7 @@ export function Home(props: Props) {
             (t) => t.area === i && !t.done && t.day === props.today,
           ).length;
           const on = i === area;
+          const Glyph = [Briefcase, GraduationCap, Target, Heart][i];
           return (
             <Tap
               key={title}
@@ -248,11 +307,19 @@ export function Home(props: Props) {
                 pointerEvents="none"
                 style={{ zIndex: 1 }}
               >
-                <SvgXml
-                  xml={objects[i]}
-                  width={small ? 35 : 41}
-                  height={small ? 35 : 41}
-                />
+                {data.studio?.icons && data.studio.icons !== "glass" ? (
+                  <Glyph
+                    size={small ? 35 : 41}
+                    color={p.areas[i]}
+                    fill={data.studio.icons === "solid" ? p.areas[i] : "none"}
+                  />
+                ) : (
+                  <SvgXml
+                    xml={objects[i]}
+                    width={small ? 35 : 41}
+                    height={small ? 35 : 41}
+                  />
+                )}
               </View>
               <Label size={small ? 13 : 15} weight={2}>
                 {title}
@@ -278,7 +345,7 @@ export function Home(props: Props) {
   const remaining = agenda.filter((t) => !t.done),
     done = agenda.filter((t) => t.done);
   const visible = [...remaining, ...done].slice(0, wide ? 6 : 3);
-  const schedule = (
+  const schedule = !hidden.includes("plan") && (
     <View style={{ gap: 4 }}>
       <View style={{ ...row, justifyContent: "space-between" }}>
         <Label size={19} weight={2}>
@@ -332,7 +399,7 @@ export function Home(props: Props) {
       </Timeline>
     </View>
   );
-  const suggestion = (
+  const suggestion = !hidden.includes("insights") && (
     <Surface style={{ padding: 18, gap: 12 }}>
       <View style={{ ...row, gap: 9 }}>
         <Logo size={32} />
@@ -415,6 +482,7 @@ export function Home(props: Props) {
   const actions = (
     <View style={{ ...row, gap: 10 }}>
       {[Timer, StickyNote].map((I, i) => {
+        if (!i && hidden.includes("focus")) return null;
         const title = i
           ? zh
             ? "新增笔记"
@@ -451,9 +519,38 @@ export function Home(props: Props) {
     <>
       <View style={{ ...row, justifyContent: "space-between", gap: 6 }}>
         <View style={{ gap: 4, ...fill }}>
-          <Label size={small ? 12 : 14} color={p.sub}>
-            {props.date} · {clock(minute)}
-          </Label>
+          {hidden.includes("calendar") ? (
+            <Label size={small ? 12 : 14} color={p.sub}>
+              {props.date} · {clock(minute)}
+            </Label>
+          ) : (
+            <Tap
+              label={
+                (zh ? "打开日历" : "Open calendar") +
+                " · " +
+                props.date +
+                " · " +
+                clock(minute)
+              }
+              action={props.calendar}
+              style={{
+                ...row,
+                gap: 6,
+                justifyContent: "flex-start",
+                alignSelf: "flex-start",
+                marginVertical: -7,
+              }}
+            >
+              <CalendarDays size={16} color={p.accent} />
+              <Label
+                style={{ flexShrink: 1 }}
+                size={small ? 12 : 14}
+                color={p.sub}
+              >
+                {props.date} · {clock(minute)}
+              </Label>
+            </Tap>
+          )}
           <View style={{ ...row, gap: 8 }}>
             <Label
               style={{ flexShrink: 1 }}
@@ -462,9 +559,10 @@ export function Home(props: Props) {
             >
               {greeting}
             </Label>
-            {width >= 380 && (
-              <Light size={23} color={Light === Moon ? p.accent : p.amber} />
-            )}
+            {width >= 380 &&
+              (width > 440 || (data.studio?.scale ?? 1) === 1) && (
+                <Light size={23} color={Light === Moon ? p.accent : p.amber} />
+              )}
           </View>
         </View>
         {!wide && data.demo && <Guest manage={props.manage} />}

@@ -1,5 +1,7 @@
+import type { Studio } from "./palette";
 export type Appearance = {
   starStill?: boolean;
+  studio?: Studio;
 };
 // IDs are persisted in daymind.v1. Keep the four original choices in place.
 export const illustrated = [0, 1, 2, 3] as const;
