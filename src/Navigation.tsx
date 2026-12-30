@@ -574,6 +574,38 @@ export function Preferences({
       </View>
     </View>
   );
+  const themes = ["light", "dark", "system"] as const;
+  return (
+    <View style={{ gap: compact ? 10 : 18 }}>
+      {choices(
+        zh ? "外观" : "Appearance",
+        zh ? ["浅色", "深色", "系统"] : ["Light", "Dark", "System"],
+        themes.indexOf(data.theme),
+        (i) => change({ theme: themes[i] }),
+      )}
+      {choices(
+        zh ? "语言" : "Language",
+        ["English", "简体中文"],
+        zh ? 1 : 0,
+        (i) => change({ lang: i ? "zh" : "en" }),
+      )}
+      {!compact && (
+        <>
+          {choices(
+            zh ? "动态效果" : "Motion",
+            zh ? ["开启", "静态"] : ["Motion", "Still"],
+            data.still ? 1 : 0,
+            (i) => change({ still: !!i }),
+          )}
+          <WallpaperChoices data={data} change={change} />
+        </>
+      )}
+    </View>
+  );
+}
+
+export function WallpaperChoices({ data, change }: Options) {
+  const { zh, p } = useSkin();
   const selected = landscapeId(data.landscape);
   const names = zh
     ? ["暮色", "湖畔", "夕阳", "山湖", "高山湖泊", "森林山谷", "雪峰"]
@@ -653,33 +685,11 @@ export function Preferences({
       </View>
     </View>
   );
-  const themes = ["light", "dark", "system"] as const;
   return (
-    <View style={{ gap: compact ? 10 : 18 }}>
-      {choices(
-        zh ? "外观" : "Appearance",
-        zh ? ["浅色", "深色", "系统"] : ["Light", "Dark", "System"],
-        themes.indexOf(data.theme),
-        (i) => change({ theme: themes[i] }),
-      )}
-      {choices(
-        zh ? "语言" : "Language",
-        ["English", "简体中文"],
-        zh ? 1 : 0,
-        (i) => change({ lang: i ? "zh" : "en" }),
-      )}
-      {!compact && (
-        <>
-          {choices(
-            zh ? "动态效果" : "Motion",
-            zh ? ["开启", "静态"] : ["Motion", "Still"],
-            data.still ? 1 : 0,
-            (i) => change({ still: !!i }),
-          )}
-          {gallery(zh ? "自然风景" : "Natural landscapes", natural)}
-          {gallery(zh ? "插画" : "Illustrations", illustrated)}
-        </>
-      )}
-    </View>
+    <>
+      {" "}
+      {gallery(zh ? "自然风景" : "Natural landscapes", natural)}
+      {gallery(zh ? "插画" : "Illustrations", illustrated)}
+    </>
   );
 }

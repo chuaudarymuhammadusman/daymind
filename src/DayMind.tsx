@@ -97,7 +97,8 @@ import { typography, Arrival, skin, Glass, Surface, Tap } from "./Aurora";
 import { Dock, Header, Preferences, Sidebar } from "./Navigation";
 import { Timeline } from "./Timeline";
 import { Welcome, NameField } from "./Welcome";
-import { answer, prompts } from "./assistant";
+import { addTurn, canUndo } from "./conversation";
+import { ChatHistory, ChatPlan, Conversation } from "./Chat";
 import { Logo, Star } from "./Star";
 import { Lens } from "./DockMaterial";
 import { ChoiceBar, SelectionTrack } from "./ChoiceBar";
@@ -186,8 +187,7 @@ function DayMind() {
   const [tab, go] = useState(0),
     [area, filter] = useState(-1),
     [sheet, open] = useState("");
-  const [question, ask] = useState(""),
-    [asked, submit] = useState<string | null>(null);
+
   const [q, search] = useState(""),
     [mode, choose] = useState(0),
     [view, show] = useState(1);
@@ -513,8 +513,7 @@ function DayMind() {
     find("");
     bind("");
     type("");
-    ask("");
-    submit(null);
+
     select(today);
     loaded(true);
     fail("");
@@ -878,6 +877,8 @@ function DayMind() {
     };
     return (
       <>
+        {canUndo(d) &&
+          chip(l("Undo last plan", "撤销上次计划"), false, undoChat)}
         {undo &&
           undo.after.tasks === d.tasks &&
           undo.after.notes === d.notes &&
@@ -992,35 +993,42 @@ function DayMind() {
       </>
     );
   }
+  function undoChat() {
+    if (!canUndo(d)) return;
+    const last = d.chat!.last!;
+    const ids = new Set(last.tasks.map((t) => t.id));
+    const text = l(
+      "Plan undone. The draft is ready to edit.",
+      "已撤销计划，可再次编辑草稿。",
+    );
+    log(
+      { kind: "plan", text },
+      {
+        tasks: d.tasks.filter((t) => !ids.has(t.id)),
+        notes: d.notes.filter((n) => !ids.has(n.link ?? "")),
+        chat: addTurn(
+          { ...d.chat!, last: undefined, draft: d.chat?.draft ?? last.draft },
+          "",
+          text,
+        ),
+      },
+    );
+    navigate(3);
+  }
   function assistant() {
     return (
       <>
         <Welcome name={d.profileName} still={d.starStill} />
-        <Surface style={card}>
-          {field(
-            l("Ask DayMind", "询问 DayMind"),
-            question,
-            (v) => {
-              ask(v);
-              submit(null);
-            },
-            l("Tasks, history or how to…", "任务、历史或如何使用…"),
-          )}
-          <View style={wrap}>
-            {prompts(d, today).map((v) =>
-              chip(v, asked === v, () => {
-                ask(v);
-                submit(v);
-              }),
-            )}
-          </View>
-          {button(l("Ask", "提问"), () => submit(question), Sparkles)}
-          {asked !== null && (
-            <View accessibilityLiveRegion="polite" testID="answer">
-              {txt(answer(asked, d, today, shift(today, 1), name, clock))}
-            </View>
-          )}
-        </Surface>
+        <Conversation
+          data={d}
+          today={today}
+          area={chosen}
+          name={name}
+          open={open}
+          change={(chat) => change({ chat })}
+          chip={chip}
+          undo={undoChat}
+        />
         {!d.tasks.some((t) => !t.done && t.day <= today) && (
           <>
             {txt(
@@ -1545,6 +1553,71 @@ function DayMind() {
     );
   }
   function panel() {
+    if (sheet === "chatHistory")
+      return (
+        <ChatHistory
+          data={d}
+          clear={() => {
+            change({ chat: undefined });
+            close();
+          }}
+        />
+      );
+    if (sheet === "chatPlan" && d.chat?.draft)
+      return (
+        <ChatPlan
+          data={d}
+          today={today}
+          minute={minute}
+          name={name}
+          field={field}
+          chip={chip}
+          button={button}
+          change={(draft) => change({ chat: { ...d.chat!, draft } })}
+          apply={(slots) => {
+            const draft = d.chat!.draft!;
+            const tasks = slots.map((t) => ({ ...t, id: id() }));
+            const notes = draft.remind
+              ? tasks.map((t) => ({
+                  link: t.id,
+                  id: id(),
+                  title: t.title,
+                  area: t.area,
+                  planned: true,
+                  alarm: new Date(
+                    t.day + "T" + clock(t.start!) + ":00",
+                  ).getTime(),
+                }))
+              : [];
+            const text =
+              l("Saved to Calendar", "已保存至日历") +
+              " · " +
+              draft.day +
+              " · " +
+              draft.title;
+            log(
+              { kind: "plan", text },
+              {
+                tasks: [...d.tasks, ...tasks],
+                notes: [...d.notes, ...notes],
+                chat: addTurn(
+                  {
+                    ...d.chat!,
+                    draft: undefined,
+                    last: { tasks, notes, draft },
+                  },
+                  "",
+                  text,
+                ),
+              },
+            );
+            remember(undefined);
+            filter(-1);
+            select(draft.day!);
+            navigate(2);
+          }}
+        />
+      );
     if (sheet === "confirmMove")
       return (
         <>
@@ -1782,8 +1855,8 @@ function DayMind() {
         <>
           {txt(
             l(
-              "Both options replace all tasks, notes, activity and preferences on this device. Export first to keep a copy.",
-              "两种选择都会替换设备上的任务、笔记、活动和偏好。请先导出备份。",
+              "Both options replace tasks, notes, activity, chat and planning preferences. Your name and appearance stay. Export first to keep a copy.",
+              "两种选择都会替换任务、笔记、活动、聊天和规划偏好，保留称呼与外观。请先导出备份。",
             ),
           )}
           {button(l("Export my data", "导出数据"), download, Download, true)}
@@ -1833,6 +1906,8 @@ function DayMind() {
   const labels: Record<string, string> = {
     task: exists ? l("Edit task", "编辑任务") : l("New task", "新增任务"),
     menu: "DayMind",
+    chatHistory: l("Chat history", "聊天记录"),
+    chatPlan: l("Preview schedule", "预览计划"),
     studio: l("Theme Studio", "主题工作室"),
     quick: l("Quick settings", "快捷设置"),
     plan: l("Plan my day", "规划今天"),

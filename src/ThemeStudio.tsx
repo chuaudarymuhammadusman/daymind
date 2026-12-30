@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { WallpaperChoices } from "./Navigation";
+import { useState, useEffect } from "react";
 import { Platform, View, TextInput } from "react-native";
 import { Check } from "lucide-react-native";
 import { type Studio, type Widget, type ColorKey, hex } from "./palette";
@@ -31,6 +32,7 @@ function Picker({
   pick: (v: string) => void;
 }) {
   const [input, set] = useState(value);
+  useEffect(() => set(value), [value]);
   const { p, zh } = useSkin();
   const choose = (s: string) => {
     set(s);
@@ -248,7 +250,7 @@ export function ThemeStudio({
       )}
       {group(l("Custom colors", "自定义颜色"), labels, target, select)}
       <Picker
-        key={k + v}
+        key={k}
         label={labels[target]}
         value={v}
         pick={(color) => update({ custom: { ...s.custom, [k]: color } })}
@@ -278,6 +280,20 @@ export function ThemeStudio({
         (i) => update({ bold: !!i }),
       )}
       {group(
+        l("Font style", "字形"),
+        zh ? ["直立", "斜体"] : ["Upright", "Italic"],
+        Number(!!s.italic),
+        (i) => update({ italic: !!i }),
+      )}
+      {s.italic && (
+        <Label color={p.sub} size={13}>
+          {l(
+            "Italic uses the system or serif typeface.",
+            "斜体使用系统或衬线字体。",
+          )}
+        </Label>
+      )}
+      {group(
         l("Card corners", "卡片圆角"),
         zh ? ["小", "柔和", "圆润"] : ["Small", "Soft", "Round"],
         [10, 22, 30].indexOf(s.radius ?? 22),
@@ -301,6 +317,7 @@ export function ThemeStudio({
         ["glass", "outline", "solid"].indexOf(s.icons ?? "glass"),
         (i) => update({ icons: (["glass", "outline", "solid"] as const)[i] }),
       )}
+      <WallpaperChoices data={data} change={change} />
       {group(
         l("Wallpaper motion", "壁纸动画"),
         zh ? ["静止", "缓动"] : ["Static", "Slow drift"],
@@ -309,8 +326,8 @@ export function ThemeStudio({
       )}
       <Label size={13} color={p.sub}>
         {l(
-          "Choose a landscape in Quick settings. Still mode and device accessibility settings take priority.",
-          "在快捷设置中选择风景。静态模式和系统辅助设置优先。",
+          "Still mode and device accessibility settings take priority.",
+          "静态模式和系统辅助设置优先。",
         )}
       </Label>
       {group(

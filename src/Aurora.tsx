@@ -48,10 +48,12 @@ export function typography(
         ? "Georgia"
         : "serif"
       : undefined;
-  const manrope = fonts && (!studio.font || studio.font === "Manrope");
+  const manrope =
+    !studio.italic && fonts && (!studio.font || studio.font === "Manrope");
   const fontSize = Math.round(size * (studio.scale ?? 1));
   return {
     fontSize,
+    fontStyle: studio.italic ? "italic" : "normal",
     lineHeight: Math.ceil(fontSize * 1.36),
     fontFamily: manrope
       ? ["Manrope_500Medium", "Manrope_700Bold", "Manrope_800ExtraBold"][level]

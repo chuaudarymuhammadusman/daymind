@@ -23,9 +23,9 @@ const help: [RegExp, string, string][] = [
     "我的 → 设置 → 导出数据可保存 JSON 快照。目前不支持导入。",
   ],
   [
-    /\b(theme|wallpaper|appearance|colou?rs?|language|chinese|dark|motion|animation|font)\b|主题|壁纸|颜色|语言|动画|字体/,
-    "Open Profile → Settings to switch language, wallpaper, motion and appearance. System follows your device.",
-    "打开我的 → 设置，可更改语言、壁纸、动画和外观。系统模式跟随设备。",
+    /\b(theme|wallpaper|appearance|colou?rs?|language|chinese|dark|motion|animation|fonts?|widgets?|icons?|typography)\b|主题|壁纸|颜色|语言|动画|字体/,
+    "Open Profile → Theme Studio for fonts, colors, icons, widgets and wallpaper. Use Settings for language and motion. System follows your device.",
+    "在我的 → 主题工作室更改字体、颜色、图标、组件和壁纸。设置中可切换语言和动画。系统模式跟随设备。",
   ],
   [
     /\b(memory|learn\w*|preference\w*)\b|记忆|学习偏好/,

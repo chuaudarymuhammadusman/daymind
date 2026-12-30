@@ -183,3 +183,95 @@ test("guide separates requests for help from questions about records", () => {
   assert.match(ask("weather today"), /I can check/);
   assert.match(ask("fix my day"), /Rescue/);
 });
+import { respond, missing, outline } from "../src/conversation.ts";
+const say = (d, s) => {
+  d.chat = respond(s, d, day, 0, (t) => t.title);
+  return d.chat.draft;
+};
+test("study conversation persists, asks only for missing details and protects existing time", () => {
+  const d = fresh(false),
+    tomorrow = shift(day, 1);
+  d.tasks.push({
+    ...task("Lab", tomorrow, 2),
+    fixed: true,
+    start: 810,
+    minutes: 60,
+  });
+  let v = say(d, "Plan a schedule for me to study artificial neural networks");
+  assert.equal(v.title, "study artificial neural networks");
+  assert.equal(missing(v), "day");
+  d.chat = JSON.parse(JSON.stringify(d.chat));
+  v = say(d, "tomorow 11 am to 5 pm for two hours");
+  assert.equal(missing(v), "due");
+  v = say(d, "by 4pm");
+  assert.equal(missing(v), "constraints");
+  v = say(d, "busy 15:00–15:30, 10 min breaks");
+  assert.equal(missing(v), "ready");
+  assert.equal(outline(v, d, day, 999).slots.length, 0);
+  const p = outline(say(d, "by 5pm"), d, day, 999);
+  assert.equal(p.error, "");
+  assert.equal(
+    p.slots.reduce((n, t) => n + t.minutes, 0),
+    120,
+  );
+  assert.ok(
+    p.slots.every(
+      (t) => t.start + t.minutes <= 1020 && t.start >= 660 && t.area === 1,
+    ),
+  );
+  for (const t of p.slots)
+    for (const [a, b] of [
+      [750, 795],
+      [800, 880],
+      [890, 940],
+    ])
+      assert.ok(t.start >= b || t.start + t.minutes <= a);
+  assert.equal(d.tasks.length, 1);
+  assert.deepEqual(d.notes, []);
+});
+test("guide understands a complete request, refuses impossible schedules, and allows adjustment", () => {
+  const d = fresh(false);
+  const v = say(
+    d,
+    "Paln a shedule for me to stduy maths tomorrow 9am-11am for 90 minutes, no deadline, 10 min breaks",
+  );
+  assert.equal(missing(v), "ready");
+  assert.equal(v.title, "study maths");
+  assert.equal(outline(v, d, day, 520).slots.length, 2);
+  const narrow = say(d, "9am to 10am");
+  assert.equal(outline(narrow, d, day, 520).slots.length, 0);
+  assert.equal(outline(say(d, "30 min"), d, day, 520).slots.length, 1);
+  assert.equal(say(d, "Cancel"), undefined);
+  assert.equal(d.tasks.length, 0);
+});
+test("returning users keep routine preferences and can pause to ask for help", () => {
+  const d = { ...fresh(false), routine: { ...standard, gap: 15 } };
+  say(d, "Schedule study biology tomorrow 10:00-15:00");
+  say(d, "How do reminders work?");
+  assert.match(d.chat.turns.at(-1).reply, /Background/);
+  const v = say(d, "90 min no deadline");
+  assert.equal(missing(v), "ready");
+  assert.equal(v.routine.gap, 15);
+  assert.deepEqual(
+    outline(v, d, day, 0).slots.map((t) => t.start),
+    [600, 660],
+  );
+});
+test("conversational study requests, calendar lookups and deadline replies", () => {
+  const d = fresh(false);
+  assert.equal(
+    say(d, "I need to study optics tomorrow afternoon for 1 hour").title,
+    "study optics",
+  );
+  assert.equal(missing(say(d, "Show my schedule tomorrow")), "due");
+  assert.match(d.chat.turns.at(-1).reply, /No matching tasks/);
+  const deadline = shift(day, 2);
+  const v = say(d, deadline + " at 4pm");
+  assert.equal(v.day, shift(day, 1));
+  assert.equal(v.by, 960);
+  assert.equal(v.due, deadline);
+  assert.equal(missing(say(d, "No")), "ready");
+  assert.equal(say(d, "Make a study plan for physics").title, "study physics");
+  say(d, "Today morning for 30 min");
+  assert.equal(missing(say(d, "no")), "constraints");
+});

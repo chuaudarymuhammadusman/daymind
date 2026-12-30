@@ -78,6 +78,7 @@ export type Studio = {
   font?: "Manrope" | "System" | "Serif";
   scale?: number;
   bold?: boolean;
+  italic?: boolean;
   radius?: number;
   spacing?: number;
   opaque?: boolean;

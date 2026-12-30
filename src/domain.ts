@@ -42,6 +42,7 @@ export type Memo = {
   planned?: boolean;
 };
 export type Data = {
+  chat?: import("./conversation").Chat;
   profileName?: string;
   routine?: Routine;
   still?: boolean;

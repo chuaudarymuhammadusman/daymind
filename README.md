@@ -89,6 +89,10 @@ Enter a name on Home or skip it. You can change or clear it in Profile. The name
 
 Ask DayMind “What’s on today?”, “What have I finished?” or “How do reminders work?” The local guide uses rules and the current planner, including any sample tasks. It reads across all workspaces. Use **Brain dump** separately to create tasks. Questions are never sent to a model.
 
+For a guided schedule, try “Plan a schedule for me to study artificial neural networks.” You can give several details together, such as “Tomorrow 11am to 6pm, two hours by 5pm” and “Busy 2pm to 3pm, 10 min breaks.” Review the proposed work blocks, adjust the draft and choose whether to add in-app reminders before approving. Existing calendar times stay reserved. You can undo the last chat plan while its tasks and linked reminders are unchanged and no associated timer is active.
+
+The current draft and last 30 exchanges are stored locally with your planner. Open **Chat history** to review or clear them. Clearing chat also removes chat undo history and leaves saved tasks in place.
+
 ## Try the full flow in three minutes
 
 1. Open **Assistant** and enter `Review notes 20 min, prepare slides tomorrow 1h!` or `今天复习20分钟，明天准备幻灯片1小时！`. Compare the drafts with your text and save.
