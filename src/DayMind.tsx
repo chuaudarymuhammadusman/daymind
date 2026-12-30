@@ -84,11 +84,12 @@ import {
   overlaps,
   byTime,
   record,
-  plan,
+  type approve,
   dump,
   learned,
   suggestion,
 } from "./domain";
+import { PlanReview } from "./PlanReview";
 import { Home } from "./Home";
 import { Arrival, skin, Glass, Surface, Tap } from "./Aurora";
 import { Dock, Header, Preferences, Sidebar } from "./Navigation";
@@ -174,6 +175,10 @@ function DayMind() {
     Manrope_800ExtraBold,
   });
   const [d, set] = useState<Data & Appearance>(() => fresh());
+  const [undo, remember] = useState<{
+    before: Pick<Data, "tasks" | "notes" | "routine">;
+    after: ReturnType<typeof approve>;
+  }>();
   const [ready, loaded] = useState(false),
     [failure, fail] = useState("");
   const [tab, go] = useState(0),
@@ -378,7 +383,7 @@ function DayMind() {
     open("task");
   }
   const exists = d.tasks.some((t) => t.id === edit.id);
-  function save() {
+  function save(confirmed = false) {
     const start = time ? parseTime(time) : null;
     if (
       !edit.title.trim() ||
@@ -422,6 +427,16 @@ function DayMind() {
           "时间冲突，请修改。",
         ),
       );
+    const previousTask = d.tasks.find((x) => x.id === t.id);
+    if (
+      !confirmed &&
+      previousTask?.fixed &&
+      (!t.fixed ||
+        previousTask.day !== t.day ||
+        previousTask.start !== start ||
+        previousTask.minutes !== t.minutes)
+    )
+      return open("confirmMove");
     act(t, exists ? "edit" : "add", {
       tasks: [...d.tasks.filter((x) => x.id !== t.id), t],
     });
@@ -459,7 +474,7 @@ function DayMind() {
       { kind: "note", text: memo.title, area: memo.area, task: memo.link },
       {
         notes: [
-          { ...memo, alarm: ping },
+          { ...memo, alarm: ping, planned: undefined },
           ...d.notes.filter((n) => n.id !== memo.id),
         ],
       },
@@ -476,6 +491,7 @@ function DayMind() {
   }
   function reset(demo: boolean) {
     positions.current = {};
+    remember(undefined);
     eventType("");
     length(25);
     set({
@@ -857,6 +873,16 @@ function DayMind() {
     };
     return (
       <>
+        {undo &&
+          undo.after.tasks === d.tasks &&
+          undo.after.notes === d.notes &&
+          chip(l("Undo schedule", "撤销计划"), false, () => {
+            log(
+              { kind: "plan", text: l("Schedule undone", "已撤销计划") },
+              undo.before,
+            );
+            remember(undefined);
+          })}
         <View style={{ ...row, gap: 7 }}>
           <ChoiceBar
             labels={[l("Day", "日"), l("Week", "周"), l("Month", "月")]}
@@ -1051,7 +1077,7 @@ function DayMind() {
             RotateCcw,
             l("Rescue my day", "重新规划"),
             () => open("rescue"),
-            l("Include missed tasks and rebuild today", "重新安排未完成的任务"),
+            l("Fix my day · Include missed tasks", "重新安排未完成的任务"),
           )}
           {link(
             Zap,
@@ -1068,85 +1094,30 @@ function DayMind() {
     );
   }
   function schedule() {
-    const rescue = sheet === "rescue",
-      result = plan(
-        d.tasks,
-        today,
-        minute,
-        area,
-        rescue,
-        pref.choice === "late",
-      );
     return (
-      <>
-        {sub(
-          l(
-            "Today · 08:00–22:00 · Local time. Fixed and finished blocks stay put. Closest deadlines come first.",
-            "今天 08:00–22:00 · 本地时间。保留固定和已完成日程，截止日期早的优先。",
-          ),
-        )}
-        {pref.choice === "late" &&
-          sub(l("Afternoon preference applied", "已应用下午偏好"))}
-        {result.changes
-          .filter((t) => t.start !== null)
-          .map((t) => {
-            const old = d.tasks.find((x) => x.id === t.id)!;
-            return (
-              <View key={t.id} style={row}>
-                <View style={grow}>
-                  {txt(name(t), 15, p.text, 1)}
-                  {sub(
-                    date(old.day) +
-                      " · " +
-                      (old.start === null
-                        ? l("Unscheduled", "未安排")
-                        : clock(old.start)),
-                  )}
-                </View>
-                {txt(
-                  "→ " + clock(t.start!) + "–" + clock(t.start! + t.minutes),
-                  14,
-                  p.mint,
-                  1,
-                )}
-              </View>
-            );
-          })}
-        {!!result.left.length &&
-          txt(
-            l(
-              "Won’t fit · Keep unscheduled on the task list",
-              "时间不足 · 留在任务列表中",
-            ),
-            15,
-            p.warn,
-            1,
-          )}
-        {result.left.map((t) => (
-          <View key={t.id}>{txt(name(t))}</View>
-        ))}
-        {result.changes.length
-          ? button(
-              l("Apply schedule", "确认计划"),
-              () => {
-                const changes = new Map(result.changes.map((t) => [t.id, t]));
-                log(
-                  { kind: "plan", text: date(today) },
-                  { tasks: d.tasks.map((t) => changes.get(t.id) || t) },
-                );
-                filter(-1);
-                select(today);
-                navigate(2);
-              },
-              Check,
-            )
-          : sub(
-              l(
-                "No flexible tasks to schedule. Add a task first.",
-                "没有可规划的任务，请先添加。",
-              ),
-            )}
-      </>
+      <PlanReview
+        key={sheet + today}
+        data={d}
+        today={today}
+        minute={minute}
+        area={area}
+        rescue={sheet === "rescue"}
+        name={name}
+        field={field}
+        chip={chip}
+        button={button}
+        add={(fixed) => editor({ ...task("", today, chosen), fixed })}
+        apply={(part) => {
+          remember({
+            before: { tasks: d.tasks, notes: d.notes, routine: d.routine },
+            after: part,
+          });
+          log({ kind: "plan", text: date(today) }, part);
+          filter(-1);
+          select(today);
+          navigate(2);
+        }}
+      />
     );
   }
   function notes() {
@@ -1193,7 +1164,11 @@ function DayMind() {
                     change({
                       notes: d.notes.map((x) =>
                         x.id === n.id
-                          ? { ...x, alarm: Date.now() + 600000 }
+                          ? {
+                              ...x,
+                              planned: undefined,
+                              alarm: Date.now() + 600000,
+                            }
                           : x,
                       ),
                     }),
@@ -1559,6 +1534,29 @@ function DayMind() {
     );
   }
   function panel() {
+    if (sheet === "confirmMove")
+      return (
+        <>
+          {txt(l("Change this fixed appointment?", "修改固定预约？"))}
+          {txt(
+            edit.title +
+              " · " +
+              edit.day +
+              " " +
+              time +
+              " · " +
+              mins +
+              l(" min", " 分钟"),
+          )}
+          {button(l("Confirm change", "确认修改"), () => save(true), Check)}
+          {button(
+            l("Back to task", "返回任务"),
+            () => open("task"),
+            PenLine,
+            true,
+          )}
+        </>
+      );
     if (sheet === "task")
       return (
         <>
@@ -1619,7 +1617,7 @@ function DayMind() {
             true,
           )}
           {!!error && txt(error, 14, p.warn)}
-          {button(l("Save task", "保存任务"), save, Check)}
+          {button(l("Save task", "保存任务"), () => save(), Check)}
           {exists &&
             button(
               l("Delete task", "删除任务"),

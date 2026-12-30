@@ -39,9 +39,11 @@ export type Memo = {
   area: Area;
   link?: string;
   alarm?: number;
+  planned?: boolean;
 };
 export type Data = {
   profileName?: string;
+  routine?: Routine;
   still?: boolean;
   landscape?: number;
   v: 1;
@@ -178,15 +180,47 @@ export function rank(a: Task, b: Task) {
     byTime(a, b)
   );
 }
-export function plan(
+export type Routine = {
+  wake: number;
+  sleep: number;
+  lunch: number;
+  dinner: number;
+  meal: number;
+  gap: number;
+};
+export const standard: Routine = {
+  wake: 480,
+  sleep: 1320,
+  lunch: 750,
+  dinner: 1140,
+  meal: 45,
+  gap: 5,
+};
+export function meals(r: Routine) {
+  return [r.lunch, r.dinner]
+    .filter((start) => start >= 0)
+    .map((start) => ({ start, end: start + r.meal }));
+}
+export function validRoutine(r: Routine) {
+  return (
+    r.wake >= 0 &&
+    r.sleep <= 1440 &&
+    r.sleep > r.wake &&
+    r.gap >= 0 &&
+    r.gap <= 60 &&
+    r.meal >= 5 &&
+    r.meal <= 180 &&
+    meals(r).every(({ start, end }) => start >= r.wake && end <= r.sleep) &&
+    (r.lunch < 0 || r.dinner < 0 || r.lunch + r.meal <= r.dinner)
+  );
+}
+export function flexible(
   tasks: Task[],
   day: string,
-  now: number,
   area: number,
   rescue: boolean,
-  preferLate: boolean,
 ) {
-  const candidates = tasks
+  return tasks
     .filter(
       (t) =>
         !t.fixed &&
@@ -195,31 +229,99 @@ export function plan(
         (t.day === day || (rescue && t.day < day)),
     )
     .sort(rank);
-  const assigned = tasks.filter((t) => !candidates.includes(t));
+}
+export function plan(
+  tasks: Task[],
+  day: string,
+  now: number,
+  area: number,
+  rescue: boolean,
+  preferLate: boolean,
+  r: Routine = { ...standard, lunch: -1, dinner: -1, gap: 0 },
+  order: string[] = [],
+  excluded: string[] = [],
+) {
+  const candidates = flexible(tasks, day, area, rescue);
+  const ids = new Set(candidates.map((t) => t.id));
+  const blocks = tasks.filter(
+    (t) => !ids.has(t.id) && t.day === day && t.start !== null,
+  );
+  const occupied = blocks.map((t) => ({
+    start: t.start! - r.gap,
+    end: t.start! + t.minutes + r.gap,
+  }));
+  const resting = meals(r);
+  const conflicts = blocks.filter((t) =>
+    resting.some((b) => t.start! < b.end && t.start! + t.minutes > b.start),
+  );
+  occupied.push(...resting);
   const changes: Task[] = [],
     left: Task[] = [];
-  const first = Math.max(8 * 60, Math.ceil(now / 5) * 5);
+  const round = (n: number) => Math.ceil(n / 5) * 5;
+  let first = round(Math.max(now, r.wake));
+  if (order.length)
+    candidates.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   for (const t of candidates) {
+    if (excluded.includes(t.id)) {
+      changes.push({ ...t, start: null });
+      continue;
+    }
     let slot: Task | undefined;
     for (const from of preferLate ? [Math.max(first, 840), first] : [first]) {
-      for (let start = from; start + t.minutes <= 22 * 60; start += 5) {
-        const next = { ...t, day, start };
-        if (!overlaps(next, assigned)) {
-          slot = next;
+      for (let start = from; start + t.minutes <= r.sleep; start += 5) {
+        if (
+          !occupied.some((b) => start < b.end && start + t.minutes > b.start)
+        ) {
+          slot = { ...t, day, start };
           break;
         }
       }
       if (slot) break;
     }
     if (slot) {
-      assigned.push(slot);
+      const end = slot.start! + t.minutes + r.gap;
+      occupied.push({ start: slot.start! - r.gap, end });
+      if (order.length) first = round(end);
       changes.push(slot);
     } else {
       left.push(t);
       if (t.day === day) changes.push({ ...t, start: null });
     }
   }
-  return { changes: changes.sort(byTime), left };
+  return { changes: changes.sort(byTime), left, conflicts, blocks };
+}
+export function approve(
+  d: Data,
+  changes: Task[],
+  routine: Routine,
+  remind: string[],
+) {
+  const updates = new Map(changes.map((t) => [t.id, t]));
+  const tasks = d.tasks.map((t) =>
+    t.fixed || t.done ? t : (updates.get(t.id) ?? t),
+  );
+  const notes = d.notes.filter(
+    (n) => !n.planned || !n.link || !updates.has(n.link),
+  );
+  for (const t of tasks) {
+    if (
+      updates.has(t.id) &&
+      !t.fixed &&
+      !t.done &&
+      t.start !== null &&
+      remind.includes(t.id)
+    ) {
+      notes.push({
+        id: id(),
+        title: t.title,
+        link: t.id,
+        area: t.area,
+        planned: true,
+        alarm: new Date(t.day + "T" + clock(t.start) + ":00").getTime(),
+      });
+    }
+  }
+  return { tasks, notes, routine };
 }
 export function suggestion(data: Data, day: string, now: number, area: number) {
   const next = data.tasks
@@ -231,7 +333,16 @@ export function suggestion(data: Data, day: string, now: number, area: number) {
         !t.done,
     )
     .sort(byTime)[0];
-  const free = (next?.start ?? 1440) - now;
+  const r = data.routine ?? standard;
+  const rest = meals(r).filter((b) => b.end > now);
+  const free =
+    now < r.wake
+      ? 0
+      : Math.max(
+          0,
+          Math.min(next?.start ?? 1440, r.sleep, ...rest.map((b) => b.start)) -
+            now,
+        );
   const t = data.tasks
     .filter(
       (t) =>

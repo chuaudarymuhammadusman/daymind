@@ -97,3 +97,62 @@ test("guide handles common typos, bilingual questions, history and a useful fall
   assert.match(ask("今天有哪些任务？"), /Water plants/);
   assert.match(ask("如何添加任务"), /新增任务/);
 });
+import { approve, standard, validRoutine, flexible } from "../src/domain.ts";
+test("cold start, rest and appointment conflicts across workspaces", () => {
+  const d = fresh(false);
+  assert.deepEqual(flexible(d.tasks, day, -1, false), []);
+  const event = { ...task("Class", day, 1), fixed: true, start: 770 };
+  const tasks = [task("A", day), task("B", day), event];
+  const p = plan(tasks, day, 728, 0, false, false, standard);
+  assert.deepEqual(
+    p.changes.map((t) => t.start),
+    [805, 840],
+  );
+  assert.deepEqual(p.conflicts, [event]);
+  assert.equal(tasks[0].start, null);
+  assert.equal(
+    plan(tasks, day, 1130, 0, false, false, standard).changes[0].start,
+    1185,
+  );
+  assert.equal(
+    plan(tasks, day, 1300, 0, false, false, standard).left.length,
+    2,
+  );
+  assert.ok(!validRoutine({ ...standard, sleep: 1100 }));
+  assert.ok(!validRoutine({ ...standard, lunch: 1130 }));
+  assert.equal(suggestion({ ...d, tasks }, day, 750, -1).t, undefined);
+});
+test("ordered and removed tasks, explicit approval and start reminders", () => {
+  const a = task("A", day),
+    b = task("B", day),
+    c = task("C", day);
+  const d = { ...fresh(false), tasks: [a, b, c] };
+  const p = plan(
+    d.tasks,
+    day,
+    425,
+    -1,
+    false,
+    false,
+    standard,
+    [b.id, a.id, c.id],
+    [c.id],
+  );
+  assert.deepEqual(
+    p.changes.map((t) => [t.title, t.start]),
+    [
+      ["B", 480],
+      ["A", 515],
+      ["C", null],
+    ],
+  );
+  const saved = approve(d, p.changes, standard, [b.id]);
+  assert.equal(saved.notes[0].link, b.id);
+  assert.equal(new Date(saved.notes[0].alarm).getHours(), 8);
+  assert.equal(d.tasks[1].start, null);
+  assert.equal(d.notes.length, 0);
+  assert.equal(
+    approve({ ...d, ...saved }, p.changes, standard, []).notes.length,
+    0,
+  );
+});
