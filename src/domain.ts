@@ -41,6 +41,7 @@ export type Memo = {
   alarm?: number;
 };
 export type Data = {
+  profileName?: string;
   still?: boolean;
   landscape?: number;
   v: 1;

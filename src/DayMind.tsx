@@ -93,6 +93,8 @@ import { Home } from "./Home";
 import { Arrival, skin, Glass, Surface, Tap } from "./Aurora";
 import { Dock, Header, Preferences, Sidebar } from "./Navigation";
 import { Timeline } from "./Timeline";
+import { Welcome, NameField } from "./Welcome";
+import { answer, prompts } from "./assistant";
 import { Logo, Star } from "./Star";
 import { Lens } from "./DockMaterial";
 import { ChoiceBar, SelectionTrack } from "./ChoiceBar";
@@ -177,6 +179,8 @@ function DayMind() {
   const [tab, go] = useState(0),
     [area, filter] = useState(-1),
     [sheet, open] = useState("");
+  const [question, ask] = useState(""),
+    [asked, submit] = useState<string | null>(null);
   const [q, search] = useState(""),
     [mode, choose] = useState(0),
     [view, show] = useState(1);
@@ -255,7 +259,7 @@ function DayMind() {
     if (previous.current === tab) return;
     previous.current = tab;
     scroll.current?.scrollTo({
-      y: positions.current[tab] || 0,
+      y: tab === 3 ? 0 : positions.current[tab] || 0,
       animated: false,
     });
   }, [tab]);
@@ -476,6 +480,7 @@ function DayMind() {
     length(25);
     set({
       ...fresh(demo),
+      profileName: d.profileName,
       ...appearanceOf(d),
       still: d.still,
       lang: d.lang,
@@ -487,6 +492,8 @@ function DayMind() {
     find("");
     bind("");
     type("");
+    ask("");
+    submit(null);
     select(today);
     loaded(true);
     fail("");
@@ -679,40 +686,45 @@ function DayMind() {
     );
   function home() {
     return (
-      <Home
-        data={d}
-        area={area}
-        filter={filter}
-        workspaces={areas.map(word)}
-        agenda={agenda}
-        today={today}
-        minute={minute}
-        date={date(today, true)}
-        overdue={overdue.length}
-        gap={gap}
-        name={name}
-        toggle={toggle}
-        edit={editor}
-        manage={() => open("demo")}
-        plan={() => open("plan")}
-        all={() => {
-          search("");
-          choose(0);
-          navigate(1);
-        }}
-        late={() => {
-          search("");
-          choose(3);
-          navigate(1);
-        }}
-        note={() => newNote()}
-        focus={(t) => {
-          if (t) act(t, "accept");
-          beginFocus(t);
-        }}
-        dismiss={(t) => act(t, "dismiss")}
-        assistant={() => navigate(3)}
-      />
+      <>
+        {d.profileName === undefined && (
+          <NameField save={(profileName) => change({ profileName })} />
+        )}
+        <Home
+          data={d}
+          area={area}
+          filter={filter}
+          workspaces={areas.map(word)}
+          agenda={agenda}
+          today={today}
+          minute={minute}
+          date={date(today, true)}
+          overdue={overdue.length}
+          gap={gap}
+          name={name}
+          toggle={toggle}
+          edit={editor}
+          manage={() => open("demo")}
+          plan={() => open("plan")}
+          all={() => {
+            search("");
+            choose(0);
+            navigate(1);
+          }}
+          late={() => {
+            search("");
+            choose(3);
+            navigate(1);
+          }}
+          note={() => newNote()}
+          focus={(t) => {
+            if (t) act(t, "accept");
+            beginFocus(t);
+          }}
+          dismiss={(t) => act(t, "dismiss")}
+          assistant={() => navigate(3)}
+        />
+      </>
     );
   }
   function smart() {
@@ -952,11 +964,49 @@ function DayMind() {
   function assistant() {
     return (
       <>
-        <View style={{ alignItems: "center", gap: 4 }}>
-          <Star size={116} still={d.starStill} />
-          {txt(l("What’s on your mind?", "今天想做什么？"), 22, p.text, 2)}
-          {sub(l("Local planner · Works offline", "本地规划 · 离线可用"))}
-        </View>
+        <Welcome name={d.profileName} still={d.starStill} />
+        <Surface style={card}>
+          {field(
+            l("Ask DayMind", "询问 DayMind"),
+            question,
+            (v) => {
+              ask(v);
+              submit(null);
+            },
+            l("Tasks, history or how to…", "任务、历史或如何使用…"),
+          )}
+          <View style={wrap}>
+            {prompts(d, today).map((v) =>
+              chip(v, asked === v, () => {
+                ask(v);
+                submit(v);
+              }),
+            )}
+          </View>
+          {button(l("Ask", "提问"), () => submit(question), Sparkles)}
+          {asked !== null && (
+            <View accessibilityLiveRegion="polite" testID="answer">
+              {txt(answer(asked, d, today, shift(today, 1), name, clock))}
+            </View>
+          )}
+        </Surface>
+        {!d.tasks.some((t) => !t.done && t.day <= today) && (
+          <>
+            {txt(
+              l("What do you need to do today?", "今天需要做什么？"),
+              19,
+              p.text,
+              2,
+            )}
+            {sub(
+              l(
+                "Include minutes and priorities below. Use Add task for deadlines and fixed appointments.",
+                "请在下方注明时长与优先级。用新增任务设置截止日期或固定预约。",
+              ),
+            )}
+            {button(l("Add details", "添加详情"), () => editor(), Plus, true)}
+          </>
+        )}
         <Surface style={card}>
           {field(
             l("Brain dump", "快速记录"),
@@ -1420,6 +1470,12 @@ function DayMind() {
             )}
             {sub(l("Saved on this device", "保存在本设备上"))}
           </View>
+        </Surface>
+        <Surface style={card}>
+          <NameField
+            value={d.profileName}
+            save={(profileName) => change({ profileName })}
+          />
         </Surface>
         <Surface style={card}>
           {[11, 9, 10, 8, 12].map((n) =>

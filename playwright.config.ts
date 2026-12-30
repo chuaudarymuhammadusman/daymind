@@ -7,7 +7,8 @@ export default defineConfig({
   workers: 2,
   use: {
     baseURL,
-    channel: "chrome",
+    channel: process.env.DAYMIND_BROWSER ? undefined : "chrome",
+    launchOptions: { executablePath: process.env.DAYMIND_BROWSER },
     viewport: { width: 390, height: 844 },
     actionTimeout: 6000,
     screenshot: "only-on-failure",

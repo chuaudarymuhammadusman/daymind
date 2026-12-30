@@ -314,7 +314,7 @@ test("native wheel scrolling stays responsive at both edges in motion and still 
   }
 });
 
-test("Starfish turns only on tap and respects reduced motion", async ({
+test("Starfish greets once, turns on tap and respects reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -327,6 +327,8 @@ test("Starfish turns only on tap and respects reduced motion", async ({
       .getByTestId("star-yaw")
       .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11);
   await expect(hero).toBeVisible();
+  await expect.poll(yaw, { intervals: [40] }).toBeLessThan(0);
+  await expect.poll(yaw).toBeCloseTo(1);
   const glance = () =>
     hero
       .getByTestId("left-eye")

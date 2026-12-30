@@ -78,3 +78,22 @@ test("energy caps tasks and respects the next event", () => {
   d.energy = true;
   assert.equal(suggestion(d, day, 480, 0).t.title, "b");
 });
+import { answer, prompts } from "../src/assistant.ts";
+test("guide handles common typos, bilingual questions, history and a useful fallback", () => {
+  const d = fresh(false),
+    ask = (q) => answer(q, d, day, shift(day, 1), (t) => t.title, String);
+  assert.match(ask("calender"), /Calendar/);
+  assert.match(ask("how to set a remider"), /Background/);
+  assert.match(ask("how to reshedule"), /Rescue/);
+  assert.match(ask(prompts(d, day)[0]), /Add task/);
+  assert.match(ask("tasks today"), /What do you need/);
+  for (const q of ["", "  ", "🌦", "nonsense"]) assert.ok(ask(q).length > 20);
+  d.tasks.push({ ...task("Water plants", day), high: true });
+  assert.match(ask("urgent"), /Water plants/);
+  assert.doesNotMatch(ask("finished"), /Water plants/);
+  d.events.push({ kind: "complete", at: Date.now(), text: "Read" });
+  assert.match(ask("finished"), /Read/);
+  d.lang = "zh";
+  assert.match(ask("今天有哪些任务？"), /Water plants/);
+  assert.match(ask("如何添加任务"), /新增任务/);
+});
